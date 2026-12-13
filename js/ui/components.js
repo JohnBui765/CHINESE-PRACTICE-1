@@ -147,6 +147,7 @@ export function screen({ title = '', subtitle = '', largeTitle = true, back = nu
 export const TABS = [
   { name: 'today', label: 'Today', icon: 'sun' },
   { name: 'lists', label: 'Lists', icon: 'books' },
+  { name: 'families', label: 'Families', icon: 'family' },
   { name: 'settings', label: 'Settings', icon: 'gear' },
 ];
 

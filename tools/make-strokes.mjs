@@ -1,7 +1,8 @@
 // Builds the stroke-order data the app ships: data/strokes/<block>.json and data/stroke-chars.txt.
 // Source: animCJK's graphicsZhHans.txt (mainland-Chinese stroke order, Make Me a Hanzi format),
 // pinned to one commit and checked against its SHA-256, so the build is repeatable. Only the
-// 3,500 common characters (data/common3500.txt) are kept, as agreed with the owner.
+// 3,500 common characters (data/common3500.txt) are kept, as agreed with the owner, plus the
+// side forms of the Families tab (氵 亻 讠…, data/parts/radicals.txt) in data/strokes/forms.json.
 // Usage: node tools/make-strokes.mjs   (downloads the source once into tools/cache/)
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -37,12 +38,22 @@ const sha = createHash('sha256').update(text).digest('hex');
 if (sha !== SOURCE_SHA256) throw new Error(`graphicsZhHans.txt does not match the pinned commit (sha256 ${sha})`);
 
 const wanted = new Set((await readFile(join(root, 'data', 'common3500.txt'), 'utf8')).split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
+// The side forms that are not among the 3,500 characters (阝L / 阝R are both 阝).
+const forms = new Set(
+  (await readFile(join(root, 'data', 'parts', 'radicals.txt'), 'utf8'))
+    .split(/\r?\n/)
+    .filter((l) => l.trim() && !l.startsWith('#'))
+    .map((l) => l.split('|')[2].trim().replace(/^阝[LR]$/, '阝'))
+    .filter((c) => !wanted.has(c)),
+);
+const formData = {};
 const blocks = new Map(); // block name -> { char: { s, m } }
 const found = new Set();
 for (const line of text.split('\n')) {
   if (!line.trim()) continue;
   const d = JSON.parse(line);
   const ch = d.character;
+  if (forms.has(ch)) formData[ch] = { s: d.strokes, m: d.medians };
   if (!wanted.has(ch)) continue;
   const record = { s: d.strokes, m: d.medians };
   const problem = dataProblem(record);
@@ -62,6 +73,9 @@ for (const [name, chars] of [...blocks].sort()) {
   bytes += Buffer.byteLength(json);
   await writeFile(join(outDir, `${name}.json`), json);
 }
+const noForm = [...forms].filter((c) => !formData[c]);
+if (noForm.length) throw new Error(`no stroke data for the side forms ${noForm.join(' ')}`);
+await writeFile(join(outDir, 'forms.json'), JSON.stringify(formData));
 const list = [...found].sort((a, b) => a.codePointAt(0) - b.codePointAt(0)).join('\n') + '\n';
 await writeFile(join(root, 'data', 'stroke-chars.txt'), list);
-console.log(`stroke data: ${found.size} characters in ${blocks.size} files, ${(bytes / 1e6).toFixed(1)} MB; missing ${missing.length}${missing.length ? ': ' + missing.join('') : ''}`);
+console.log(`stroke data: ${found.size} characters in ${blocks.size} files, ${(bytes / 1e6).toFixed(1)} MB; missing ${missing.length}${missing.length ? ': ' + missing.join('') : ''}; side forms ${Object.keys(formData).length} in forms.json`);

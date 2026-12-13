@@ -1,8 +1,9 @@
 // End-to-end check in Chromium at iPhone size: the app serves at the GitHub Pages path, the
 // sample list loads, a recall session runs to its results, a list is pasted in, a word is found
 // and its word page shows how to write it, "Write it" runs with a deliberate mistake, every
-// practice mode runs, the manifest id resolves to the repository path, the service worker caches
-// under the app's own prefix, the app works offline, and other apps' caches are left alone.
+// practice mode runs, the Families tab and a family work, the manifest id resolves to the
+// repository path, the service worker caches under the app's own prefix, the app works offline,
+// and other apps' caches are left alone.
 // Screenshots go to tests/output/.
 // Usage: node tests/e2e/flows.mjs   (needs Playwright + Chromium)
 import { spawn } from 'node:child_process';
@@ -430,6 +431,57 @@ try {
   await page.getByRole('button', { name: 'Close' }).last().click();
   await page.waitForTimeout(500);
   await page.locator('.lists-clear').click();
+
+  // 4k. Families: the tab (the owner's maps, the side parts, the characters), the 见 family (现 视
+  // 觉, 现 with blue pinyin), a tap on a box grows its character, a tap on a word opens its word
+  // page, whose Families block opens 见's family inside the sheet; the search finds 氵 by
+  // "water" and the families of 请 by the character.
+  await page.locator('.screen:not(.covered) .tabbar').getByText('Families').click();
+  await idle();
+  await page.locator('.fm-tile[data-key="见"]').waitFor();
+  assert.equal(await page.locator('.fm-tile').count() > 100, true, 'maps, side parts and characters');
+  await page.locator('.fm-tile[data-key="氵"] svg path').first().waitFor(); // a side form drawn from its strokes
+  await page.screenshot({ path: shot('23-families.png') });
+  await page.locator('.fm-tile[data-key="见"]').click();
+  await idle();
+  await page.locator('.fm-row[data-char="现"]').waitFor();
+  assert.deepEqual(await page.locator('.fm-tree > .fm-row').evaluateAll((rows) => rows.map((r) => r.dataset.char)), ['视', '现', '觉'], 'HSK 1 first, then fewer strokes, then pinyin');
+  assert.equal(await page.locator('.fm-row[data-char="现"] .fm-py.blue').count(), 1, '现 xiàn: the sound comes from 见 jiàn');
+  assert.match(await page.locator('.fm-row[data-char="现"] .fm-role').textContent(), /Meaning and sound from 见/);
+  await page.locator('.fm-row[data-char="现"] .fm-box svg path.fg-new').first().waitFor();
+  assert.equal(await page.locator('.fm-row[data-char="现"] .fm-box svg > g > path.fg-old').count(), 4, '现 inherits the 4 strokes of 见');
+  await page.waitForTimeout(2500); // the cascade: 见 is written, then 现 视 觉 grow from it
+  await page.screenshot({ path: shot('24-family.png') });
+  await page.locator('.fm-row[data-char="觉"] .fm-box').click();
+  await page.locator('.fm-row[data-char="觉"] .fg-anim').first().waitFor({ state: 'attached' });
+  await page.locator('.fm-row[data-char="现"] .fm-text').click();
+  await page.locator('.wd-sheet .wd-box[data-char="现"]').waitFor();
+  await page.locator('.wd-sheet .wd-fam-chip').first().waitFor();
+  assert.deepEqual(await page.locator('.wd-sheet .wd-fam-glyph').allTextContents(), ['王', '见']);
+  await page.waitForTimeout(500); // the sheet has slid in
+  await page.locator('.wd-sheet .wd-fam-chip', { hasText: '见' }).click();
+  await page.locator('.wd-sheet .wd-family .fm-row[data-char="视"]').waitFor();
+  await page.screenshot({ path: shot('25-family-in-word-page.png') });
+  await page.locator('.wd-sheet .dr-back').click();
+  await page.locator('.wd-sheet .wd-box[data-char="现"]').waitFor();
+  await page.getByRole('button', { name: 'Close' }).last().click();
+  await page.waitForTimeout(500);
+  await page.locator('.nav-back').first().click();
+  await idle();
+  await page.locator('.families-screen .lists-search-input').fill('water');
+  await page.locator('.fm-results .fm-tile').first().waitFor();
+  assert.equal(await page.locator('.fm-results .fm-tile').first().getAttribute('data-key'), '氵');
+  await page.locator('.families-screen .lists-search-input').fill('请');
+  await page.waitForFunction(() => [...document.querySelectorAll('.fm-results .fm-tile')].map((t) => t.dataset.key).join('') === '讠青');
+  await page.locator('.fm-results .fm-tile[data-key="讠"]').click();
+  await idle();
+  await page.locator('.fm-row[data-char="请"]').waitFor();
+  assert.equal(await page.locator('.family-screen .fm-head-name').textContent(), '言字旁yánzìpáng');
+  await page.locator('.nav-back').first().click();
+  await idle();
+  await page.locator('.families-screen .lists-clear').click();
+  await page.locator('.screen:not(.covered) .tabbar').getByText('Lists').click();
+  await idle();
 
   // 5. Manifest id, service worker cache prefix, other apps' caches, offline.
   const manifest = await (await fetch(`${BASE}manifest.webmanifest`)).json();

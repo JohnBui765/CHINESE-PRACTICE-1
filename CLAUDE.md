@@ -44,18 +44,18 @@ app can be copied to the other:
   (`today`, `lists`, `practice`, `mode-flashcard`, `mode-cloze`, `settings`), `js/ui/` (`dom`,
   `components`, `icons`, `router`, `viewport`, `clipboard`), `js/core/` (`util`, `srs`, `text`),
   `js/data/db.js`, `tools/serve.mjs`, the srs tests. Only storage names were changed (see
-  "Hosting and offline"). `js/data/store.js`, `js/screens/practice/{session,practice,results}.js`,
+  "Hosting and offline"), and one line of `components.js`: the Families tab in `TABS`. `js/data/store.js`, `js/screens/practice/{session,practice,results}.js`,
   `js/screens/practice/cloze.js` (its "In context" mode, cut down to the word bank), `today.js`,
   `lists.js`, `settings.js` are adapted copies.
 - From **Hanzi Grid**: `js/core/extract.js` (the lesson and reply reader), `js/core/pinyin.js`,
   `js/core/listedit.js`, `data/common3500.txt`, `data/font-chars.txt`, `fonts/` (the two subset
   fonts, licences), `prompts/`, their tests and fixtures. Unchanged.
-- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match}.js`, `js/data/{chars,sample,strokes,hsk}.js`,
-  `js/ui/{files,strokes,word,drill}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
-  `js/screens/{import,list-detail}.js`, `js/screens/practice/{recall,write,pinyin,choose,match}.js`,
-  `css/screens/hanzi.css`, `tools/{update-sw,make-icons,make-strokes}.mjs`, `icons/`,
-  `data/strokes/`, `data/hsk/`, the tests in
-  `tests/unit/{lists,session,strokes,pinyincheck,choose,speech,search,drill,hsk,gaps,match}.test.js` and
+- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
+  `js/ui/{files,strokes,word,drill,glyph,family}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
+  `js/screens/{import,list-detail,families,family}.js`, `js/screens/practice/{recall,write,pinyin,choose,match}.js`,
+  `css/screens/{hanzi,families}.css`, `tools/{update-sw,make-icons,make-strokes,make-parts}.mjs`, `icons/`,
+  `data/strokes/`, `data/hsk/`, `data/parts/`, the tests in
+  `tests/unit/{lists,session,strokes,pinyincheck,choose,speech,search,drill,hsk,gaps,match,parts}.test.js` and
   `tests/e2e/flows.mjs`.
 
 ## Pronunciation
@@ -233,7 +233,8 @@ what was decided where that file was unclear are at its top).
   and "Learn it" in the writing mode (`drill: true` opens straight into Write it). A second tap
   does nothing while a word page is loading; once up, the sheet covers the page. A swipe that
   starts on a box scrolls the sheet (`touch-action: manipulation` there; drawing boxes keep
-  `none`). Back from Write it, the word is drawn again.
+  `none`). Back from Write it, the word is drawn again. Under the characters: **Families** (see
+  "Families").
 - **Writers are pooled** (`borrowWriter(box, char, data, { size, outline, speed, delay })` in
   `js/ui/strokes.js` → `{ writer, release() }`): Hanzi Writer 3.7.3 adds a `mouseup` and a
   `touchend` listener to `document` for every writer and never removes them, so a writer is
@@ -307,6 +308,66 @@ what was decided where that file was unclear are at its top).
   HSK 4–6 (about 5,000 more) would need each entry's folded pinyin and meaning prepared once
   (measured over 12,600 entries: 120–150 ms per key today, 2–3 ms prepared).
 
+## Families (字族: how characters grow from their parts)
+
+Asked for on 2026-12-13, from the owner's notes on radicals (a table of 61 side parts) and their
+`HSK1-3_character_families` PDF (ten family maps, the blueprint), in the spirit of a kanji mind
+map but in the app's own style: tap 见 and see 现 视 觉 grow from it.
+
+- **Data** (`data/parts/parts.json`, 306 KB, precached; `node tools/make-parts.mjs` builds it;
+  `data/parts/README.txt`): for each of the 3,500 common characters
+  `[pinyin, level, gloss, strokes, [[part, strokes, role, pos], ...]]`. The parts are the direct
+  parts of animCJK's `dictionaryZhHans.txt` (its `acjk` field, read by `parseAcjk` in
+  `js/core/parts.js`; the strokes each part owns, packed as "0-2,7"; a part can be split around
+  another, 可 = 丁 around 口; 升 里 重 share a stroke between two parts). The role comes from Make
+  Me a Hanzi's `dictionary.txt` etymology: `m` meaning, `s` sound, `b` both, `''` not known. Both
+  sources LGPL-3.0, pinned to a commit and a SHA-256 (cached in `tools/cache/`); their licence
+  files are in `data/parts/` (not precached).
+- **What is left out:** a part the etymology shows is only a look-alike (米 is not built on 木;
+  727 links, `--dropped` lists them), and parts of one stroke. The owner's ten maps (`MAPS`,
+  `CHECKED` in the tool) are always kept; one hand fix: 哥 takes its sound from 可
+  (`ROLE_FIXES`). `FORMS` makes the two sources' spellings of a part match (氵 水, 亻 人, ⻊ 足,
+  flesh 月 ⺼…).
+- **Level** of a character = the lowest level of an HSK word that contains it (`data/hsk/`; 0 =
+  beyond HSK 3). It agrees with the official 2025 character list on 650 of 653 (饺 店 留
+  differ). Pinyin and meaning: the one-character HSK word, else its syllable in the first HSK
+  word with it ("now (现在)"); beyond HSK 3, animCJK's Unihan reading and meaning.
+- **Keys:** a family is keyed by its part, except 阝: `阝L` (on the left, 左耳旁, mound) and `阝R`
+  (on the right, 右耳旁, city) (`familyKey`, `keyGlyph`). `data/parts/radicals.txt` is the owner's
+  table of 61 side parts by place (Left side, Right side, Top, Bottom, Frames and wraps) with the
+  Chinese name, its pinyin, English, Kangxi number and a Vietnamese name (written by AI, not yet
+  checked). The 27 side forms that are not characters (氵 亻 讠…) are drawn from
+  `data/strokes/forms.json` (`formData` in `js/data/strokes.js`): the fonts have no side forms.
+- **The tree** (`familyTree`): the root's HSK 1–3 characters, HSK 1 first, then fewer strokes,
+  then pinyin; a chain goes on below its character (元 → 完 → 院), at most 3 steps; each
+  character once; the common characters beyond HSK 3 built on the root are folded away.
+- **Blue pinyin** (the owner's rule): the parent is the sound part (`s` or `b`) AND the rhyme is
+  kept (`sameRhyme`: tones and the glide i/u/ü ignored; iu = iou, ui = uei, un = uen; üe and ie
+  differ from e). So 元 → 完 and 青 → 请 are blue; 白 → 怕 and 可 → 阿 are not (the PDF shows them
+  blue); the grey line under a character says what is true ("Sound part 白 · bái → pà").
+- **Tab Families** (`js/screens/families.js`): a search (`searchFamilies`: Chinese text → the
+  character's own family, then its parts' (请 → 讠, 青); Latin → side parts by the pinyin of their
+  name (sandianshui), English (water), Vietnamese (ba cham thuy) or Kangxi number (85), and
+  characters by pinyin or a word of their meaning), then tiles: Your maps, the side parts by
+  place (each with its English and how many HSK 1–3 characters), Characters (two or more HSK
+  1–3 characters, fewest strokes first). A tile pushes `family` (`js/screens/family.js`,
+  `{ key }`).
+- **A family** (`familyView` in `js/ui/family.js`): the root in a 112 px 田字格 with its names (a
+  side part: Chinese name, pinyin, English, Kangxi number, Vietnamese), Play, Hear it; then each
+  character in a 64 px 田字格 drawn by `familyGlyph` (`js/ui/glyph.js`): the strokes inherited
+  from the parent black, the new ones orange; plain SVG and the Web Animations API, no Hanzi
+  Writer (nothing to pool, nothing added to `document`). Beside it: pinyin (blue or not), meaning,
+  HSK badge, "In your lists", how it uses its parent. On opening, the root is written, then the
+  first 6 characters grow from it (only their new strokes); a tap on a box grows it again; a tap
+  on its text opens the word page (`entryForChar`: the owner's entry, else the HSK word, else a
+  look-up entry `{ lookup: true }` with no progress). Boxes are drawn as they scroll near
+  (IntersectionObserver). Reduced motion: nothing moves.
+- **On the word page:** a Families block (loaded after the page is up): each character's own
+  family, then its parts' (at most 8 chips; a side part by its Chinese name). A chip opens the
+  family inside the sheet ("‹ The word" goes back); a character there closes the sheet and opens
+  its own page.
+- Only the ten maps' links are checked by a person; the rest are worked out from the data.
+
 ## Hosting and offline
 
 - Public repo `johnbui765/CHINESE-PRACTICE-1`, GitHub Pages from the `main` branch root:
@@ -329,7 +390,7 @@ what was decided where that file was unclear are at its top).
     `installHintDismissed`). Never call `localStorage.clear()` or touch other keys.
   - Ask once for persistent storage; ignore the answer.
 - Precached: `index.html`, `manifest.webmanifest`, `css/`, `js/`, `icons/`, `fonts/*.ttf`,
-  `data/` (`*.txt`, `strokes/`, `hsk/`), `prompts/*.txt`, `vendor/` (without licence and readme
+  `data/` (`*.txt`, `strokes/`, `hsk/`, `parts/`), `prompts/*.txt`, `vendor/` (without licence and readme
   files). Not `tests/`, `tools/`, `docs/`.
 
 ## Fonts
@@ -365,7 +426,7 @@ among the 3,500 common ones orange (`data/common3500.txt`).
 
 ## Screens
 
-Tabs **Today · Lists · Settings** (the Vocab Studio shell: navigation stack with swipe back,
+Tabs **Today · Lists · Families · Settings** (the Vocab Studio shell: navigation stack with swipe back,
 restored after iOS evicts the app; modals from the bottom).
 
 - **Today:** onboarding on first run (Add your first list / Try a sample list: Bài 7), storage
@@ -399,6 +460,7 @@ restored after iOS evicts the app; modals from the bottom).
   the session is saved as soon as the last card is graded; the snapshot lets a session resume.
 - **Results:** accuracy ring, Knew / Missed / Time, the missed entries (a tap opens the word page;
   the speaker sits beside the row's button), Practise mistakes.
+- **Families:** the parts of characters and what grows from them (see "Families").
 - **Settings:** what to practise, cards per review, continue after grading, show the print
   form, theme, backup export/restore, storage, help sheets.
 
@@ -430,18 +492,18 @@ restored after iOS evicts the app; modals from the bottom).
 
 ```
 index.html, manifest.webmanifest, sw.js
-css/app.css, css/screens/*.css           design system; hanzi.css = fonts + Chinese pieces
+css/app.css, css/screens/*.css           design system; hanzi.css = fonts + Chinese pieces; families.css
 js/app.js                                boot: database, settings, theme, router, service worker
-js/core/   extract.js pinyin.js listedit.js (Hanzi Grid) · util.js srs.js text.js (Vocab Studio) · lists.js strokes.js pinyincheck.js choose.js drill.js hsk.js gaps.js match.js (new)
-js/data/   db.js store.js chars.js sample.js strokes.js hsk.js
-js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js strokes.js word.js drill.js speech.js
-js/screens/ today.js lists.js import.js list-detail.js settings.js index.js
+js/core/   extract.js pinyin.js listedit.js (Hanzi Grid) · util.js srs.js text.js (Vocab Studio) · lists.js strokes.js pinyincheck.js choose.js drill.js hsk.js gaps.js match.js parts.js (new)
+js/data/   db.js store.js chars.js sample.js strokes.js hsk.js parts.js
+js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js strokes.js word.js drill.js speech.js glyph.js family.js
+js/screens/ today.js lists.js import.js list-detail.js families.js family.js settings.js index.js
 js/screens/practice/ session.js practice.js recall.js write.js pinyin.js choose.js cloze.js match.js results.js
 vendor/ hanzi-writer.esm.js (+ licence, VERSIONS.txt)
-fonts/ data/ (common3500, font-chars, strokes/, stroke-chars, hsk/) prompts/ icons/
+fonts/ data/ (common3500, font-chars, strokes/ + forms.json, stroke-chars, hsk/, parts/) prompts/ icons/
 tests/unit/*.test.js (npm test) · tests/e2e/flows.mjs (npm run e2e) · tests/fixtures/
 docs/next-learning-methods.md            the design of Fill the gap and Match the meanings (not shipped)
-tools/ serve.mjs update-sw.mjs make-icons.mjs make-strokes.mjs (cache in tools/cache/, not in git)
+tools/ serve.mjs update-sw.mjs make-icons.mjs make-strokes.mjs make-parts.mjs (cache in tools/cache/, not in git)
 ```
 
 Browser test (`tests/e2e/flows.mjs`): serves the app at `http://localhost:8123/CHINESE-PRACTICE-1/`
@@ -456,7 +518,10 @@ meanings (a wrong pair first, the orange banner, the second board, the retry boa
 at 90%) → the Settings
 pronunciation section and voice sheet (no voices in headless Chromium) → the Lists search
 (chao: 超, 超市; the 超市 row says HSK 1 and its page has More examples · HSK 1) → the HSK section
-(shui: 水 and 睡觉; 水's page has three sentences with speakers and no progress) → manifest id →
+(shui: 水 and 睡觉; 水's page has three sentences with speakers and no progress) → the Families
+tab (side forms drawn) → the 见 family (视 现 觉; 现 blue, its 4 strokes of 见 black) → a tap grows
+觉 → 现's word page, its Families chips (王, 见), 见's family inside the sheet and back → the
+search (water: 氵; 请: 讠 青) → 言字旁's family → manifest id →
 service worker cache prefix → other apps' caches untouched → offline reload with the KaiTi font.
 Strokes are drawn with the mouse along the data's medians (`drawChar`: it reads the writer's SVG
 transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/output/`.
@@ -484,6 +549,11 @@ transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/out
    the gap and Match the meanings"). To do: put a sentence's chunks in order, dictation (hear the
    sentence, write the characters or the pinyin). Not verified on the owner's iPhone: tapping
    chips and cells with a finger, the speech.
+3d. **Families (字族)** — done (2026-12-13; see "Families"): the Families tab, a family page
+   with two-colour growing characters, the word page's Families block, the data pipeline. Not
+   built: practising families ("Write the family", "Build the character"), a Families result in
+   the Lists search. Not checked by a person: the generated links, the Vietnamese names. Not
+   verified on the owner's iPhone: the animations, tapping the boxes.
 5. **Polish:** the AI prompt flow (Copy prompt / paste reply, filling in pinyin, meanings and
    example sentences like Hanzi Grid), README checklist on the owner's iPhone, a shared
    character bank across lists.

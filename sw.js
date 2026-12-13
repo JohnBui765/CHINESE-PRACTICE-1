@@ -5,10 +5,11 @@
 // cache of this app is named "chinese-practice-1-<VERSION>", it is opened by name (never
 // caches.match(), which searches every app's caches), and on activate only caches that start
 // with "chinese-practice-1-" are deleted. Other apps' caches are never touched.
-const VERSION = '804cbf76f2';
+const VERSION = 'b131974484';
 const PRECACHE = [
   './',
   'css/app.css',
+  'css/screens/families.css',
   'css/screens/hanzi.css',
   'css/screens/lists.css',
   'css/screens/mode-cloze.css',
@@ -21,6 +22,8 @@ const PRECACHE = [
   'data/hsk/hsk1.txt',
   'data/hsk/hsk2.txt',
   'data/hsk/hsk3.txt',
+  'data/parts/parts.json',
+  'data/parts/radicals.txt',
   'data/stroke-chars.txt',
   'data/strokes/4e.json',
   'data/strokes/4f.json',
@@ -102,6 +105,7 @@ const PRECACHE = [
   'data/strokes/9c.json',
   'data/strokes/9e.json',
   'data/strokes/9f.json',
+  'data/strokes/forms.json',
   'fonts/noto-sans-sc.ttf',
   'fonts/ukai-cn.ttf',
   'icons/apple-touch-icon.png',
@@ -119,6 +123,7 @@ const PRECACHE = [
   'js/core/listedit.js',
   'js/core/lists.js',
   'js/core/match.js',
+  'js/core/parts.js',
   'js/core/pinyin.js',
   'js/core/pinyincheck.js',
   'js/core/srs.js',
@@ -128,9 +133,12 @@ const PRECACHE = [
   'js/data/chars.js',
   'js/data/db.js',
   'js/data/hsk.js',
+  'js/data/parts.js',
   'js/data/sample.js',
   'js/data/store.js',
   'js/data/strokes.js',
+  'js/screens/families.js',
+  'js/screens/family.js',
   'js/screens/import.js',
   'js/screens/index.js',
   'js/screens/list-detail.js',
@@ -150,7 +158,9 @@ const PRECACHE = [
   'js/ui/components.js',
   'js/ui/dom.js',
   'js/ui/drill.js',
+  'js/ui/family.js',
   'js/ui/files.js',
+  'js/ui/glyph.js',
   'js/ui/icons.js',
   'js/ui/router.js',
   'js/ui/speech.js',

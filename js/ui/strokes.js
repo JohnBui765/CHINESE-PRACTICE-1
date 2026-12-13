@@ -29,7 +29,7 @@ export function colours() {
   };
 }
 
-function gridLines(size, c) {
+export function gridLines(size, c) {
   return [
     svg('rect', { x: 0.75, y: 0.75, width: size - 1.5, height: size - 1.5, rx: Math.max(4, size * 0.03), fill: 'none', stroke: c.grid, 'stroke-width': 1.5 }),
     svg('path', { d: `M${size / 2} 4V${size - 4}M4 ${size / 2}H${size - 4}`, fill: 'none', stroke: c.grid, 'stroke-width': 1, 'stroke-dasharray': '6 5' }),

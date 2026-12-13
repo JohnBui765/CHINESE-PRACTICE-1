@@ -20,7 +20,8 @@ test('every common character has stroke data, and every listed character is in a
   const listed = new Set(await lines('data/stroke-chars.txt'));
   const missing = common.filter((c) => !listed.has(c));
   assert.deepEqual(missing, [], 'common characters without stroke data');
-  const files = (await readdir(new URL('data/strokes/', root))).filter((f) => f.endsWith('.json'));
+  // The block files (4e.json…); forms.json, the side forms of the Families tab, is checked below.
+  const files = (await readdir(new URL('data/strokes/', root))).filter((f) => /^[0-9a-f]+\.json$/.test(f));
   assert.ok(files.length > 50, `block files: ${files.length}`);
   let count = 0;
   for (const f of files) {
@@ -34,6 +35,18 @@ test('every common character has stroke data, and every listed character is in a
   }
   assert.equal(count, listed.size);
   assert.equal(listed.size, 3500);
+});
+
+test('forms.json: the side forms of the Families tab that are not characters', async () => {
+  const forms = JSON.parse(await readFile(new URL('data/strokes/forms.json', root), 'utf8'));
+  const listed = new Set(await lines('data/stroke-chars.txt'));
+  for (const [form, record] of Object.entries(forms)) {
+    assert.equal(dataProblem(record), '', `${form}: ${dataProblem(record)}`);
+    assert.ok(!listed.has(form), `${form} is not one of the 3,500 characters`);
+  }
+  for (const form of '氵亻讠扌忄阝艹辶钅饣纟') assert.ok(forms[form], `${form} has data`);
+  assert.equal(forms['氵'].s.length, 3);
+  assert.equal(forms['阝'].s.length, 2);
 });
 
 test('the data of a known character looks right', async () => {

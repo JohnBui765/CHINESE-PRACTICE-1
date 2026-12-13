@@ -42,3 +42,25 @@ export async function strokeData(char) {
   const d = data && data[char];
   return d ? { strokes: d.s, medians: d.m } : null;
 }
+
+// The side forms of the Families tab (氵 亻 讠…), which are not characters of their own: one
+// small file, so the Families tab never loads the big block files just to draw them.
+let formsPromise = null;
+export async function formData(form) {
+  if (!formsPromise) {
+    formsPromise = fetch('data/strokes/forms.json')
+      .then((res) => (res.ok ? res.json() : {}))
+      .catch((err) => {
+        console.warn('Side forms not available', err);
+        formsPromise = null;
+        return {};
+      });
+  }
+  const d = (await formsPromise)[form];
+  return d ? { strokes: d.s, medians: d.m } : null;
+}
+
+// A family's root (a side form or a character), or any character.
+export async function glyphData(char) {
+  return (await formData(char)) || strokeData(char);
+}

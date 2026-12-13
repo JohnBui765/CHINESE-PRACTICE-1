@@ -8,10 +8,11 @@
 // Opened from a list's rows, the Lists search, the pencil on a recall card, the results screen
 // and the writing mode.
 import { h } from './dom.js';
-import { button, sheet } from './components.js';
+import { button, chip, sheet } from './components.js';
 import { speak } from './speech.js';
 import { gridBox, borrowWriter, diagramRow, rowBoxSize } from './strokes.js';
 import { drillView } from './drill.js';
+import { familyView, familyTitle, entryForChar } from './family.js';
 import * as store from '../data/store.js';
 import { strokeData } from '../data/strokes.js';
 import { charSets } from '../data/chars.js';
@@ -19,6 +20,8 @@ import { chineseChars, isSentence } from '../core/extract.js';
 import { pinyinLabel, charWarnings, exampleUnderline } from '../core/lists.js';
 import { hskMatches } from '../core/hsk.js';
 import { hskDictionary } from '../data/hsk.js';
+import { partsData } from '../data/parts.js';
+import { hskChildCount } from '../core/parts.js';
 import { WRITE_MAX_CHARS } from '../core/strokes.js';
 import { isDue, boxLabel } from '../core/srs.js';
 import { startOfDay, DAY } from '../core/util.js';
@@ -99,8 +102,8 @@ async function open(entry, { entries, progress, drill }) {
   const [datas, sets, p, dict] = await Promise.all([
     Promise.all(chars.map((ch) => strokeData(ch))),
     charSets(),
-    // An HSK word is not practised, so it has no progress.
-    progress !== undefined || entry.hsk ? progress || null : store.getProgress([entry.id]).then((m) => m.get(entry.id) || null, () => null),
+    // An HSK word or a character looked up from a family is not practised: no progress.
+    progress !== undefined || entry.hsk || entry.lookup ? progress || null : store.getProgress([entry.id]).then((m) => m.get(entry.id) || null, () => null),
     hskDictionary(),
   ]);
   const settings = store.settings();
@@ -109,6 +112,7 @@ async function open(entry, { entries, progress, drill }) {
   const host = h('div', { class: 'wd' });
   let closed = false;
   let drillNow = null;
+  let familyNow = null;
   const s = sheet({
     title: pinyinLabel(entry) || entry.word,
     content: host,
@@ -117,6 +121,7 @@ async function open(entry, { entries, progress, drill }) {
     onClose: () => {
       closed = true;
       if (drillNow) drillNow.destroy();
+      if (familyNow) familyNow.destroy();
       releaseAll();
     },
   });
@@ -245,6 +250,7 @@ async function open(entry, { entries, progress, drill }) {
 
   const status = statusOf(p);
   const warning = warningOf(entry, sets);
+  const famHost = h('div', { class: 'wd-fam-host' });
   const wordEl = h(
     'div',
     { class: 'wd-word' },
@@ -260,7 +266,8 @@ async function open(entry, { entries, progress, drill }) {
     entry.hsk ? hskExamples(entry) : exampleNode(entry, { speak: say }),
     entry.hsk ? null : hskMatches(entry, dict.byWord).map((he) => hskExamples(he, { more: true, own: entry.example })),
     partsNode(entry, entries),
-    entry.hsk ? null : h('div', { class: 'rc-block' }, h('div', { class: 'rc-block-label' }, 'Progress'), h('div', { class: ['ent-status', status?.due && 'due'] }, status ? status.text : 'New · not practised yet')),
+    famHost,
+    entry.hsk || entry.lookup ? null : h('div', { class: 'rc-block' }, h('div', { class: 'rc-block-label' }, 'Progress'), h('div', { class: ['ent-status', status?.due && 'due'] }, status ? status.text : 'New · not practised yet')),
   );
 
   /* ---------- Write it ---------- */
@@ -272,11 +279,76 @@ async function open(entry, { entries, progress, drill }) {
     s.body.scrollTop = 0;
   }
 
-  // Back from Write it: the word is drawn again (it was stopped half-way, or never drawn when the
-  // page opened straight into Write it).
+  /* ---------- Families: the parts its characters share with other HSK 1-3 characters ---------- */
+
+  // Filled once the Families data is in (it is not needed to open the page). Each character's
+  // own family first, then the families of its parts; a side part shows its Chinese name.
+  partsData().then((data) => {
+    if (closed) return;
+    const keys = [];
+    for (const ch of new Set(chars)) {
+      const rec = data.chars.get(ch);
+      if (!rec) continue;
+      for (const key of [ch, ...rec.parts.map((pt) => pt.key)]) {
+        if (!keys.includes(key) && hskChildCount(data.chars, data.index, key) > 0) keys.push(key);
+      }
+    }
+    if (!keys.length) return;
+    famHost.replaceChildren(
+      h(
+        'div',
+        { class: 'rc-block wd-fam' },
+        h('div', { class: 'rc-block-label' }, 'Families'),
+        h(
+          'div',
+          { class: 'wd-fam-chips' },
+          keys.slice(0, 8).map((key) => {
+            const r = data.byKey.get(key);
+            const rec = data.chars.get(key);
+            return chip({
+              label: [h('span', { class: 'wd-fam-glyph', lang: 'zh' }, r ? r.form : key), h('span', { class: 'wd-fam-name', lang: r ? 'zh' : 'zh-Latn' }, r ? r.zh : rec?.pinyin || '')],
+              className: 'wd-fam-chip',
+              onTap: () => openFamily(key, data),
+            });
+          }),
+        ),
+      ),
+    );
+  });
+
+  // The family opens here, in the sheet, with "‹ The word" to come back; a tap on one of its
+  // characters closes this page and opens that character's.
+  let familyOpening = false;
+  async function openFamily(key, data) {
+    if (familyOpening) return;
+    familyOpening = true;
+    try {
+      const view = await familyView(key, {
+        onOpenChar: async (ch) => {
+          await s.close();
+          const next = await entryForChar(ch);
+          showWord(next.entry, { entries: next.entries });
+        },
+      });
+      if (closed) return view.destroy();
+      stopAll();
+      familyNow = view;
+      const back = button({ label: 'The word', icon: 'chevronLeft', variant: 'plain', size: 'small', className: 'dr-back', onTap: () => showWordView() });
+      host.replaceChildren(h('div', { class: 'wd-family' }, h('div', { class: 'dr-top' }, back), h('div', { class: 'wd-fam-title', lang: 'zh' }, familyTitle(data, key)), view.el));
+      s.body.scrollTop = 0;
+      view.start();
+    } finally {
+      familyOpening = false;
+    }
+  }
+
+  // Back from Write it or a family: the word is drawn again (it was stopped half-way, or never
+  // drawn when the page opened straight into Write it).
   function showWordView() {
     if (drillNow) drillNow.destroy();
     drillNow = null;
+    if (familyNow) familyNow.destroy();
+    familyNow = null;
     host.replaceChildren(wordEl);
     s.body.scrollTop = 0;
     if (drawable.length) playAll();

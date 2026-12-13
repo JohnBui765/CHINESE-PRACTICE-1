@@ -18,3 +18,7 @@ by tools/make-strokes.mjs of this project, which keeps only the 3,500 characters
 every field except the strokes and medians, and splits the data into one JSON file per block of
 code points. The modified data is freely available in this public repository, as the licence
 asks. The original file can be re-downloaded by the same tool.
+
+forms.json holds, in the same form, the side forms of the Families tab that are not characters
+of their own (氵 亻 讠 扌 忄 阝…, 27 of them), from the same animCJK file and commit; added on
+2026-12-13 by the same tool.

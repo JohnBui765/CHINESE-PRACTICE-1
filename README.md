@@ -131,6 +131,26 @@ the pinyin, so the voice applies the natural tone changes itself.
 A card you miss comes back later in the same session. Every card is scheduled for review: after
 1, 3, 7, 14 and 30 days when you keep knowing it, sooner when you miss it.
 
+### See how characters grow from their parts (Families, 字族)
+
+The **Families** tab is a dictionary of parts. At the top: **your ten maps** (子 见 白 可 元 门 青
+交 马 木); then the **side parts** (氵 三点水, 亻 单人旁, 宀 宝盖头…), grouped by where they sit, each
+with how many HSK 1–3 characters use it; then other characters that two or more HSK 1–3
+characters are built on. Search by a character (请 finds 讠 and 青), the pinyin of a part's name
+(sandianshui), English (water), its Vietnamese name (ba cham thuy) or its radical number (85).
+
+Tap one: the part is written, then its characters grow out of it one after the other. In each
+box the part they share is **black** and what is added is **orange**; a chain continues below
+its character (元 → 完 → 院). **Blue pinyin** means the sound comes from the part too, with the
+same rhyme (元 yuán → 完 wán); when the sound part's rhyme has changed, the grey line says so
+(白 bái → 怕 pà). HSK 1 comes first, then 2 and 3; the other common characters are folded away at
+the end. Tap a box to see it grow again, tap the word to open its page. A word's page also lists
+the families of its characters; tap one to see it there.
+
+The links of your ten maps are the ones you checked. The others are worked out from the animCJK
+and Make Me a Hanzi data and are not yet checked by a person; the Vietnamese names were written
+by AI. Tell me any that look wrong.
+
 ### Today
 
 The **Today** tab shows how many cards are due, your streak, and the recent lists. **Start
@@ -169,6 +189,8 @@ it is opened online. Tap Update. Nothing you saved is lost.
 - [ ] Lists tab → search **chao** → tap 超市: both characters are drawn stroke by stroke. Tap
       **Write it** and write with your finger; check the strokes are accepted and the word is said
       at the end.
+- [ ] **Families** tab → 见: the characters grow from 见 (现 视 觉), 现 in blue. Tap a box, then 现:
+      its page lists the families 王 and 见.
 - [ ] Settings → **Test voice**: you hear 你好！我想喝水。 Pick a downloaded voice under **Voice** if you
       have one.
 - [ ] Settings → **Export backup** → Save to Files.
@@ -207,6 +229,11 @@ under its own name: the offline copies are named `chinese-practice-1-…`, its d
   Hanzi and the Arphic KaiTi fonts), Arphic Public License; see `data/strokes/README.txt`. They
   are drawn and checked by [Hanzi Writer](https://github.com/chanind/hanzi-writer) 3.7.3 (MIT),
   in `vendor/`.
+- **Families:** the parts of each character and the strokes they own come from animCJK's
+  dictionary; which part gives the meaning and which the sound, from
+  [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)'s dictionary. Both under the GNU
+  LGPL 3.0, changed by this project (`tools/make-parts.mjs`); see `data/parts/README.txt` and the
+  licence files beside it. The HSK levels come from the app's HSK 1–3 word lists (`data/hsk/`).
 - **App icon:** the character 习 drawn from the same stroke data; see `icons/README.txt`.
 - **Code:** the iPhone shell (navigation, components, storage, spaced repetition, practice engine)
   comes from Vocab Studio, the owner's English app; the lesson reader and pinyin modules from
@@ -228,6 +255,7 @@ npm run e2e                  # browser flow in Chromium at iPhone size; screensh
 node tools/update-sw.mjs     # after changing any app file: refresh the offline file list + version
 node tools/make-icons.mjs    # re-render the PNG icons from icons/icon.svg
 node tools/make-strokes.mjs  # rebuild data/strokes/ from the pinned animCJK source (downloads it once)
+node tools/make-parts.mjs    # rebuild data/parts/parts.json (the Families data; downloads its sources once)
 ```
 
 `CLAUDE.md` is the full specification and the plan for the next milestones (sentence exercises

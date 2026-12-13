@@ -5,15 +5,19 @@ import lists from './lists.js';
 import settings from './settings.js';
 import importScreen from './import.js';
 import listDetail from './list-detail.js';
+import families from './families.js';
+import family from './family.js';
 import practice from './practice/practice.js';
 import results from './practice/results.js';
 
 export function registerScreens(register) {
   register('today', today);
   register('lists', lists);
+  register('families', families);
   register('settings', settings);
   register('import', importScreen); // modal; params {} or { listId }
   register('list', listDetail); // params { listId }
+  register('family', family); // params { key }: a character, a side form, 阝L or 阝R
   register('practice', practice, { persist: false }); // modal, params see practice.js
   register('results', results, { persist: false }); // modal
 }
