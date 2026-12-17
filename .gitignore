@@ -1,5 +1,6 @@
-samples/*.pdf
 node_modules/
+tests/output/
 .venv/
 __pycache__/
-tests/output/
+.DS_Store
+tools/cache/

@@ -1,254 +1,245 @@
-// The service worker: keeps a copy of every app file, so the app works with no connection.
+// Offline support. The PRECACHE list and VERSION are rewritten by `node tools/update-sw.mjs`:
+// run it after changing any app file, so installed apps pick up the new version.
 //
-// All my web apps live on one web address (johnbui765.github.io), so they share the browser's
-// cache storage. This app only ever opens or deletes caches whose names start with
-// "chinese-handwriting-practice-1-", and never looks at the others.
-//
-// To publish a new version: run  python tools/make_precache.py  (it rewrites the two lines
-// between the markers below). A new version is used the next time the app is opened after
-// all its windows have been closed.
-
-const PREFIX = 'chinese-handwriting-practice-1-';
-// PRECACHE-START (written by tools/make_precache.py; do not edit by hand)
-const VERSION = '21454c9fee';
+// All my web apps share one origin (johnbui765.github.io), so they share Cache Storage. Every
+// cache of this app is named "chinese-practice-1-<VERSION>", it is opened by name (never
+// caches.match(), which searches every app's caches), and on activate only caches that start
+// with "chinese-practice-1-" are deleted. Other apps' caches are never touched.
+const VERSION = 'b131974484';
 const PRECACHE = [
-  "./",
-  "index.html",
-  "app.css",
-  "manifest.webmanifest",
-  "fonts/ukai-cn.ttf",
-  "fonts/noto-sans-sc.ttf",
-  "data/common3500.txt",
-  "data/font-chars.txt",
-  "js/app.js",
-  "js/draw.js",
-  "js/extract.js",
-  "js/kai-font.js",
-  "js/layout.js",
-  "js/listedit.js",
-  "js/parts-of-speech.js",
-  "js/passage-tab.js",
-  "js/passage.js",
-  "js/pdf-maker.js",
-  "js/pinyin.js",
-  "js/practice.js",
-  "js/readers.js",
-  "js/sentence-sheet.js",
-  "js/sheet-worker.js",
-  "js/store.js",
-  "icons/apple-touch-icon.png",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "icons/icon-maskable-512.png",
-  "prompts/examples.txt",
-  "prompts/passage-copy.txt",
-  "prompts/passage-write.txt",
-  "prompts/pinyin-meaning.txt",
-  "prompts/sentences.txt",
-  "prompts/worksheet.txt",
-  "vendor/fontkit.esm.min.js",
-  "vendor/jszip.min.js",
-  "vendor/pdf-lib.esm.min.js",
-  "vendor/pdfjs/cmaps/78-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/78-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/78-H.bcmap",
-  "vendor/pdfjs/cmaps/78-RKSJ-H.bcmap",
-  "vendor/pdfjs/cmaps/78-RKSJ-V.bcmap",
-  "vendor/pdfjs/cmaps/78-V.bcmap",
-  "vendor/pdfjs/cmaps/78ms-RKSJ-H.bcmap",
-  "vendor/pdfjs/cmaps/78ms-RKSJ-V.bcmap",
-  "vendor/pdfjs/cmaps/83pv-RKSJ-H.bcmap",
-  "vendor/pdfjs/cmaps/90ms-RKSJ-H.bcmap",
-  "vendor/pdfjs/cmaps/90ms-RKSJ-V.bcmap",
-  "vendor/pdfjs/cmaps/90msp-RKSJ-H.bcmap",
-  "vendor/pdfjs/cmaps/90msp-RKSJ-V.bcmap",
-  "vendor/pdfjs/cmaps/90pv-RKSJ-H.bcmap",
-  "vendor/pdfjs/cmaps/90pv-RKSJ-V.bcmap",
-  "vendor/pdfjs/cmaps/Add-H.bcmap",
-  "vendor/pdfjs/cmaps/Add-RKSJ-H.bcmap",
-  "vendor/pdfjs/cmaps/Add-RKSJ-V.bcmap",
-  "vendor/pdfjs/cmaps/Add-V.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-CNS1-0.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-CNS1-1.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-CNS1-2.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-CNS1-3.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-CNS1-4.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-CNS1-5.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-CNS1-6.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-CNS1-UCS2.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-GB1-0.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-GB1-1.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-GB1-2.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-GB1-3.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-GB1-4.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-GB1-5.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-GB1-UCS2.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Japan1-0.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Japan1-1.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Japan1-2.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Japan1-3.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Japan1-4.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Japan1-5.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Japan1-6.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Japan1-UCS2.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Korea1-0.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Korea1-1.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Korea1-2.bcmap",
-  "vendor/pdfjs/cmaps/Adobe-Korea1-UCS2.bcmap",
-  "vendor/pdfjs/cmaps/B5-H.bcmap",
-  "vendor/pdfjs/cmaps/B5-V.bcmap",
-  "vendor/pdfjs/cmaps/B5pc-H.bcmap",
-  "vendor/pdfjs/cmaps/B5pc-V.bcmap",
-  "vendor/pdfjs/cmaps/CNS-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/CNS-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/CNS1-H.bcmap",
-  "vendor/pdfjs/cmaps/CNS1-V.bcmap",
-  "vendor/pdfjs/cmaps/CNS2-H.bcmap",
-  "vendor/pdfjs/cmaps/CNS2-V.bcmap",
-  "vendor/pdfjs/cmaps/ETHK-B5-H.bcmap",
-  "vendor/pdfjs/cmaps/ETHK-B5-V.bcmap",
-  "vendor/pdfjs/cmaps/ETen-B5-H.bcmap",
-  "vendor/pdfjs/cmaps/ETen-B5-V.bcmap",
-  "vendor/pdfjs/cmaps/ETenms-B5-H.bcmap",
-  "vendor/pdfjs/cmaps/ETenms-B5-V.bcmap",
-  "vendor/pdfjs/cmaps/EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/Ext-H.bcmap",
-  "vendor/pdfjs/cmaps/Ext-RKSJ-H.bcmap",
-  "vendor/pdfjs/cmaps/Ext-RKSJ-V.bcmap",
-  "vendor/pdfjs/cmaps/Ext-V.bcmap",
-  "vendor/pdfjs/cmaps/GB-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/GB-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/GB-H.bcmap",
-  "vendor/pdfjs/cmaps/GB-V.bcmap",
-  "vendor/pdfjs/cmaps/GBK-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/GBK-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/GBK2K-H.bcmap",
-  "vendor/pdfjs/cmaps/GBK2K-V.bcmap",
-  "vendor/pdfjs/cmaps/GBKp-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/GBKp-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/GBT-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/GBT-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/GBT-H.bcmap",
-  "vendor/pdfjs/cmaps/GBT-V.bcmap",
-  "vendor/pdfjs/cmaps/GBTpc-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/GBTpc-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/GBpc-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/GBpc-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/H.bcmap",
-  "vendor/pdfjs/cmaps/HKdla-B5-H.bcmap",
-  "vendor/pdfjs/cmaps/HKdla-B5-V.bcmap",
-  "vendor/pdfjs/cmaps/HKdlb-B5-H.bcmap",
-  "vendor/pdfjs/cmaps/HKdlb-B5-V.bcmap",
-  "vendor/pdfjs/cmaps/HKgccs-B5-H.bcmap",
-  "vendor/pdfjs/cmaps/HKgccs-B5-V.bcmap",
-  "vendor/pdfjs/cmaps/HKm314-B5-H.bcmap",
-  "vendor/pdfjs/cmaps/HKm314-B5-V.bcmap",
-  "vendor/pdfjs/cmaps/HKm471-B5-H.bcmap",
-  "vendor/pdfjs/cmaps/HKm471-B5-V.bcmap",
-  "vendor/pdfjs/cmaps/HKscs-B5-H.bcmap",
-  "vendor/pdfjs/cmaps/HKscs-B5-V.bcmap",
-  "vendor/pdfjs/cmaps/Hankaku.bcmap",
-  "vendor/pdfjs/cmaps/Hiragana.bcmap",
-  "vendor/pdfjs/cmaps/KSC-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/KSC-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/KSC-H.bcmap",
-  "vendor/pdfjs/cmaps/KSC-Johab-H.bcmap",
-  "vendor/pdfjs/cmaps/KSC-Johab-V.bcmap",
-  "vendor/pdfjs/cmaps/KSC-V.bcmap",
-  "vendor/pdfjs/cmaps/KSCms-UHC-H.bcmap",
-  "vendor/pdfjs/cmaps/KSCms-UHC-HW-H.bcmap",
-  "vendor/pdfjs/cmaps/KSCms-UHC-HW-V.bcmap",
-  "vendor/pdfjs/cmaps/KSCms-UHC-V.bcmap",
-  "vendor/pdfjs/cmaps/KSCpc-EUC-H.bcmap",
-  "vendor/pdfjs/cmaps/KSCpc-EUC-V.bcmap",
-  "vendor/pdfjs/cmaps/Katakana.bcmap",
-  "vendor/pdfjs/cmaps/NWP-H.bcmap",
-  "vendor/pdfjs/cmaps/NWP-V.bcmap",
-  "vendor/pdfjs/cmaps/RKSJ-H.bcmap",
-  "vendor/pdfjs/cmaps/RKSJ-V.bcmap",
-  "vendor/pdfjs/cmaps/Roman.bcmap",
-  "vendor/pdfjs/cmaps/UniCNS-UCS2-H.bcmap",
-  "vendor/pdfjs/cmaps/UniCNS-UCS2-V.bcmap",
-  "vendor/pdfjs/cmaps/UniCNS-UTF16-H.bcmap",
-  "vendor/pdfjs/cmaps/UniCNS-UTF16-V.bcmap",
-  "vendor/pdfjs/cmaps/UniCNS-UTF32-H.bcmap",
-  "vendor/pdfjs/cmaps/UniCNS-UTF32-V.bcmap",
-  "vendor/pdfjs/cmaps/UniCNS-UTF8-H.bcmap",
-  "vendor/pdfjs/cmaps/UniCNS-UTF8-V.bcmap",
-  "vendor/pdfjs/cmaps/UniGB-UCS2-H.bcmap",
-  "vendor/pdfjs/cmaps/UniGB-UCS2-V.bcmap",
-  "vendor/pdfjs/cmaps/UniGB-UTF16-H.bcmap",
-  "vendor/pdfjs/cmaps/UniGB-UTF16-V.bcmap",
-  "vendor/pdfjs/cmaps/UniGB-UTF32-H.bcmap",
-  "vendor/pdfjs/cmaps/UniGB-UTF32-V.bcmap",
-  "vendor/pdfjs/cmaps/UniGB-UTF8-H.bcmap",
-  "vendor/pdfjs/cmaps/UniGB-UTF8-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UCS2-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UCS2-HW-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UCS2-HW-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UCS2-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UTF16-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UTF16-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UTF32-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UTF32-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UTF8-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS-UTF8-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS2004-UTF16-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS2004-UTF16-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS2004-UTF32-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS2004-UTF32-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS2004-UTF8-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJIS2004-UTF8-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJISPro-UCS2-HW-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJISPro-UCS2-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJISPro-UTF8-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJISX0213-UTF32-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJISX0213-UTF32-V.bcmap",
-  "vendor/pdfjs/cmaps/UniJISX02132004-UTF32-H.bcmap",
-  "vendor/pdfjs/cmaps/UniJISX02132004-UTF32-V.bcmap",
-  "vendor/pdfjs/cmaps/UniKS-UCS2-H.bcmap",
-  "vendor/pdfjs/cmaps/UniKS-UCS2-V.bcmap",
-  "vendor/pdfjs/cmaps/UniKS-UTF16-H.bcmap",
-  "vendor/pdfjs/cmaps/UniKS-UTF16-V.bcmap",
-  "vendor/pdfjs/cmaps/UniKS-UTF32-H.bcmap",
-  "vendor/pdfjs/cmaps/UniKS-UTF32-V.bcmap",
-  "vendor/pdfjs/cmaps/UniKS-UTF8-H.bcmap",
-  "vendor/pdfjs/cmaps/UniKS-UTF8-V.bcmap",
-  "vendor/pdfjs/cmaps/V.bcmap",
-  "vendor/pdfjs/cmaps/WP-Symbol.bcmap",
-  "vendor/pdfjs/pdf.min.js",
-  "vendor/pdfjs/pdf.worker.min.js"
+  './',
+  'css/app.css',
+  'css/screens/families.css',
+  'css/screens/hanzi.css',
+  'css/screens/lists.css',
+  'css/screens/mode-cloze.css',
+  'css/screens/mode-flashcard.css',
+  'css/screens/practice.css',
+  'css/screens/settings.css',
+  'css/screens/today.css',
+  'data/common3500.txt',
+  'data/font-chars.txt',
+  'data/hsk/hsk1.txt',
+  'data/hsk/hsk2.txt',
+  'data/hsk/hsk3.txt',
+  'data/parts/parts.json',
+  'data/parts/radicals.txt',
+  'data/stroke-chars.txt',
+  'data/strokes/4e.json',
+  'data/strokes/4f.json',
+  'data/strokes/50.json',
+  'data/strokes/51.json',
+  'data/strokes/52.json',
+  'data/strokes/53.json',
+  'data/strokes/54.json',
+  'data/strokes/55.json',
+  'data/strokes/56.json',
+  'data/strokes/57.json',
+  'data/strokes/58.json',
+  'data/strokes/59.json',
+  'data/strokes/5a.json',
+  'data/strokes/5b.json',
+  'data/strokes/5c.json',
+  'data/strokes/5d.json',
+  'data/strokes/5e.json',
+  'data/strokes/5f.json',
+  'data/strokes/60.json',
+  'data/strokes/61.json',
+  'data/strokes/62.json',
+  'data/strokes/63.json',
+  'data/strokes/64.json',
+  'data/strokes/65.json',
+  'data/strokes/66.json',
+  'data/strokes/67.json',
+  'data/strokes/68.json',
+  'data/strokes/69.json',
+  'data/strokes/6a.json',
+  'data/strokes/6b.json',
+  'data/strokes/6c.json',
+  'data/strokes/6d.json',
+  'data/strokes/6e.json',
+  'data/strokes/6f.json',
+  'data/strokes/70.json',
+  'data/strokes/71.json',
+  'data/strokes/72.json',
+  'data/strokes/73.json',
+  'data/strokes/74.json',
+  'data/strokes/75.json',
+  'data/strokes/76.json',
+  'data/strokes/77.json',
+  'data/strokes/78.json',
+  'data/strokes/79.json',
+  'data/strokes/7a.json',
+  'data/strokes/7b.json',
+  'data/strokes/7c.json',
+  'data/strokes/7d.json',
+  'data/strokes/7e.json',
+  'data/strokes/7f.json',
+  'data/strokes/80.json',
+  'data/strokes/81.json',
+  'data/strokes/82.json',
+  'data/strokes/83.json',
+  'data/strokes/84.json',
+  'data/strokes/85.json',
+  'data/strokes/86.json',
+  'data/strokes/87.json',
+  'data/strokes/88.json',
+  'data/strokes/89.json',
+  'data/strokes/8a.json',
+  'data/strokes/8b.json',
+  'data/strokes/8c.json',
+  'data/strokes/8d.json',
+  'data/strokes/8e.json',
+  'data/strokes/8f.json',
+  'data/strokes/90.json',
+  'data/strokes/91.json',
+  'data/strokes/92.json',
+  'data/strokes/94.json',
+  'data/strokes/95.json',
+  'data/strokes/96.json',
+  'data/strokes/97.json',
+  'data/strokes/98.json',
+  'data/strokes/99.json',
+  'data/strokes/9a.json',
+  'data/strokes/9b.json',
+  'data/strokes/9c.json',
+  'data/strokes/9e.json',
+  'data/strokes/9f.json',
+  'data/strokes/forms.json',
+  'fonts/noto-sans-sc.ttf',
+  'fonts/ukai-cn.ttf',
+  'icons/apple-touch-icon.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon.svg',
+  'icons/maskable-512.png',
+  'index.html',
+  'js/app.js',
+  'js/core/choose.js',
+  'js/core/drill.js',
+  'js/core/extract.js',
+  'js/core/gaps.js',
+  'js/core/hsk.js',
+  'js/core/listedit.js',
+  'js/core/lists.js',
+  'js/core/match.js',
+  'js/core/parts.js',
+  'js/core/pinyin.js',
+  'js/core/pinyincheck.js',
+  'js/core/srs.js',
+  'js/core/strokes.js',
+  'js/core/text.js',
+  'js/core/util.js',
+  'js/data/chars.js',
+  'js/data/db.js',
+  'js/data/hsk.js',
+  'js/data/parts.js',
+  'js/data/sample.js',
+  'js/data/store.js',
+  'js/data/strokes.js',
+  'js/screens/families.js',
+  'js/screens/family.js',
+  'js/screens/import.js',
+  'js/screens/index.js',
+  'js/screens/list-detail.js',
+  'js/screens/lists.js',
+  'js/screens/practice/choose.js',
+  'js/screens/practice/cloze.js',
+  'js/screens/practice/match.js',
+  'js/screens/practice/pinyin.js',
+  'js/screens/practice/practice.js',
+  'js/screens/practice/recall.js',
+  'js/screens/practice/results.js',
+  'js/screens/practice/session.js',
+  'js/screens/practice/write.js',
+  'js/screens/settings.js',
+  'js/screens/today.js',
+  'js/ui/clipboard.js',
+  'js/ui/components.js',
+  'js/ui/dom.js',
+  'js/ui/drill.js',
+  'js/ui/family.js',
+  'js/ui/files.js',
+  'js/ui/glyph.js',
+  'js/ui/icons.js',
+  'js/ui/router.js',
+  'js/ui/speech.js',
+  'js/ui/strokes.js',
+  'js/ui/viewport.js',
+  'js/ui/word.js',
+  'manifest.webmanifest',
+  'prompts/examples.txt',
+  'prompts/pinyin-meaning.txt',
+  'prompts/sentences.txt',
+  'prompts/worksheet.txt',
+  'vendor/hanzi-writer.esm.js',
 ];
-// PRECACHE-END
-const CACHE = PREFIX + VERSION;
 
-// Install: download every app file into this version's cache.
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PRECACHE)));
-});
+const PREFIX = 'chinese-practice-1-';
+const CACHE = `${PREFIX}${VERSION}`;
 
-// Activate: delete this app's OLD caches only. Other apps' caches are never touched.
-self.addEventListener('activate', event => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.keys().then(names => Promise.all(
-      names
-        .filter(name => name.startsWith(PREFIX) && name !== CACHE)
-        .map(name => caches.delete(name)),
-    )),
+    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' })))),
   );
 });
 
-// Fetch: answer from this app's cache first, otherwise from the network.
-self.addEventListener('fetch', event => {
-  const request = event.request;
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k)));
+      await self.clients.claim();
+    })(),
+  );
+});
+
+// The page offers "Update" when a new version is waiting; tapping it sends this message.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// The same response without the "redirected" mark.
+async function plainCopy(response) {
+  const body = await response.blob();
+  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  const appFolder = new URL('./', self.location).pathname;
-  if (url.origin !== self.location.origin || !url.pathname.startsWith(appFolder)) return;
+  if (url.origin !== self.location.origin) return;
+
+  // App navigations always get the cached shell (works offline). Some hosts answer index.html
+  // with a redirect to ./, and a browser refuses to show a page from a redirected response, so
+  // ./ is tried first and a redirected copy is turned into a plain one.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE);
+        const cached = (await cache.match('./')) || (await cache.match('index.html'));
+        if (cached && cached.redirected) return plainCopy(cached);
+        if (cached) return cached;
+        return fetch(request);
+      })(),
+    );
+    return;
+  }
+
+  // Static files: cache first, then network (and remember the response).
   event.respondWith(
-    caches.open(CACHE)
-      .then(cache => cache.match(request, { ignoreSearch: true }))
-      .then(hit => hit || fetch(request)),
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(request, { ignoreSearch: true });
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') cache.put(request, response.clone());
+        return response;
+      } catch (err) {
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      }
+    })(),
   );
 });
