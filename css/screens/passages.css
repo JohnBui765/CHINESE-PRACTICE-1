@@ -1,41 +1,50 @@
 /* Hanzi Drill: the Passages tab (a passage on 稿纸 composition paper, as on Hanzi Grid's PDF),
    the passage page and the Add passage screen. */
 
+/* The look of the Families tab: the paper is a card (--card, --radius, --shadow-card), the
+   characters sit on the faint dashed 田 lines of its boxes, the tapped character turns orange like
+   a family's new strokes. The 稿纸 keeps its red lines, softened, and the PDF's meaning of the
+   fills: yellow = a paragraph's 2 indent boxes, blue = a punctuation box. */
 :root {
-  --gz-line: #c0392b;
-  --gz-indent: #fff3c4;
-  --gz-mark: #dce9f7;
-  --gz-pinyin: #1f4e8c;
-  --gz-paper: #ffffff;
+  --gz-line: rgba(192, 57, 43, 0.5);
+  --gz-guide: #d1d1d6;
+  --gz-indent: rgba(255, 204, 0, 0.14);
+  --gz-mark: rgba(0, 122, 255, 0.07);
+  --gz-pinyin: var(--blue);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --gz-line: #e5675a;
-    --gz-indent: rgba(255, 214, 10, 0.2);
-    --gz-mark: rgba(10, 132, 255, 0.26);
-    --gz-pinyin: #8ab4f8;
-    --gz-paper: #1c1c1e;
+    --gz-line: rgba(229, 103, 90, 0.55);
+    --gz-guide: #48484a;
+    --gz-indent: rgba(255, 214, 10, 0.14);
+    --gz-mark: rgba(10, 132, 255, 0.16);
   }
 }
 :root[data-theme='dark'] {
-  --gz-line: #e5675a;
-  --gz-indent: rgba(255, 214, 10, 0.2);
-  --gz-mark: rgba(10, 132, 255, 0.26);
-  --gz-pinyin: #8ab4f8;
-  --gz-paper: #1c1c1e;
+  --gz-line: rgba(229, 103, 90, 0.55);
+  --gz-guide: #48484a;
+  --gz-indent: rgba(255, 214, 10, 0.14);
+  --gz-mark: rgba(10, 132, 255, 0.16);
 }
 
 /* ---------- the grid ---------- */
 
-/* The grid is a size container: 1cqw = 1% of its width, so a box is 100cqw / boxes per row. */
+/* The paper: a card. Inside it the grid is a size container (1cqw = 1% of its width): a box is
+   100cqw / (boxes per row + 0.5), so a quarter box stays free on each side, room for a mark
+   drawn past the row's last box (。” at a row end). */
 .gz-wrap {
   container-type: inline-size;
-  /* Room on the right for a mark drawn past the row's last box (。” at a row end). */
-  margin: 4px 14px 8px 0;
+  margin: 4px 0 8px;
+  padding: 12px 10px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
 }
 
 .gz {
-  --box: calc(100cqw / var(--cols));
+  --box: calc(100cqw / (var(--cols) + 0.5));
+  width: calc(var(--box) * var(--cols));
+  margin-left: calc(var(--box) * 0.25);
   color: var(--label);
   /* A long press opens the word page: no text selection, copy menu or zoom on the boxes. */
   -webkit-user-select: none;
@@ -60,8 +69,12 @@
 
 /* Compare: the KaiTi row with the print row right under it, box for box; no pinyin line. A
    little air between the pairs keeps them apart. */
-.gz-print {
+/* The print boxes live in grid line 3 and are hidden outside Compare. Two classes, so this wins
+   over the display: flex of .gz-box below: with one class it lost, and the hidden boxes landed in
+   line 2 after the KaiTi boxes, squeezing every row into extra columns. */
+.gz-box.gz-print {
   display: none;
+  grid-row: 3;
 }
 .gz-compare .gz-row {
   grid-template-rows: 0 var(--box) var(--box);
@@ -70,9 +83,8 @@
 .gz-compare .gz-py {
   display: none;
 }
-.gz-compare .gz-print {
+.gz-compare .gz-box.gz-print {
   display: flex;
-  grid-row: 3;
   border-top: 0;
 }
 .gz-compare .gz-box:not(.gz-print) {
@@ -116,7 +128,7 @@
   border-bottom: 1px solid var(--gz-line);
   border-right: 1px solid var(--gz-line);
   border-radius: 0;
-  background: var(--gz-paper);
+  background: transparent;
   color: inherit;
   font: inherit;
   overflow: visible;
@@ -128,6 +140,14 @@
 }
 .gz-indent {
   background: var(--gz-indent);
+}
+/* The dashed 田 lines of the Families boxes, behind each handwritten character. */
+.gz-box.gz-char:not(.gz-print) {
+  background-image: repeating-linear-gradient(to right, var(--gz-guide) 0 3px, transparent 3px 6px),
+    repeating-linear-gradient(to bottom, var(--gz-guide) 0 3px, transparent 3px 6px);
+  background-size: 100% 1px, 1px 100%;
+  background-position: center, center;
+  background-repeat: no-repeat;
 }
 .gz-mark {
   background: var(--gz-mark);
@@ -142,7 +162,7 @@
   cursor: pointer;
 }
 .gz-box.gz-tapped .gz-ch {
-  color: var(--accent);
+  color: var(--orange);
 }
 
 /* A box that received the mark(s) of the next row: its character a little smaller and to the
@@ -171,9 +191,11 @@
   position: absolute;
   z-index: 25;
   padding: 0;
-  border-radius: 18px;
+  /* The Families head box (fm-head-box), lifted a little more because it floats over the page. */
+  border-radius: var(--radius);
   background: var(--card);
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.22), 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card), 0 10px 30px rgba(0, 0, 0, 0.12), 0 0 0 0.5px var(--separator);
+  cursor: pointer;
   animation: gz-pop-in 160ms var(--ease-out, ease-out);
   transform-origin: 50% 100%;
 }
@@ -194,12 +216,13 @@
     animation: none;
   }
 }
-.gz-pop-box {
-  border-radius: 18px;
-  overflow: hidden;
-}
 .gz-pop-still {
   position: absolute;
+  background-image: repeating-linear-gradient(to right, var(--gz-guide) 0 6px, transparent 6px 11px),
+    repeating-linear-gradient(to bottom, var(--gz-guide) 0 6px, transparent 6px 11px);
+  background-size: calc(100% - 8px) 1px, 1px calc(100% - 8px);
+  background-position: center, center;
+  background-repeat: no-repeat;
   inset: 0;
   display: flex;
   align-items: center;

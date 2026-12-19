@@ -29,8 +29,9 @@ function lengthOf(points) {
 }
 
 // data = { strokes, medians }; inherited = the stroke numbers drawn in black (all of them for a
-// plain black character).
-export function familyGlyph(data, size, { inherited = [], label = '', grid = true } = {}) {
+// plain black character). speed: 1 as on the Families tab, 0.5 half as fast, 2 twice as fast
+// (the Passages tab's speed bar).
+export function familyGlyph(data, size, { inherited = [], label = '', grid = true, speed = 1 } = {}) {
   const old = new Set(inherited);
   const id = `fg${++uid}`;
   const tone = (i) => (old.has(i) ? 'fg-old' : 'fg-new');
@@ -72,7 +73,7 @@ export function familyGlyph(data, size, { inherited = [], label = '', grid = tru
         'stroke-dashoffset': len,
       });
       layer.append(clip, line);
-      const anim = line.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: reducedMotion() ? 1 : 180 + len * 0.5, easing: 'ease-in-out', fill: 'forwards' });
+      const anim = line.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: reducedMotion() ? 1 : (180 + len * 0.5) / speed, easing: 'ease-in-out', fill: 'forwards' });
       live.push(anim);
       try {
         await anim.finished;
@@ -84,7 +85,7 @@ export function familyGlyph(data, size, { inherited = [], label = '', grid = tru
       clip.remove();
       line.remove();
       live = live.filter((a) => a !== anim);
-      await pause(80);
+      await pause(80 / speed);
     }
     return mine === run;
   }

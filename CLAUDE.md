@@ -409,6 +409,16 @@ writes the character (a speed bar: Slow, Normal, Fast); a long press opens the w
   each joined mark centred 0.2 box past the row's right edge (the second 0.4 box further).
   Pinyin text is `--k` × box (0.42, smaller for long syllables, `pinyinScale`); it stays in place
   but hidden until Show pinyin.
+- **The look** (asked for with v3: "like the Families page"): the paper is a card (`--card`,
+  `--radius`, `--shadow-card`); a box is `100cqw / (columns + 0.5)`, the grid indented a quarter
+  box, so a mark past the last box stays on the card; the red lines softened (50 % alpha); faint
+  dashed 田 lines behind each KaiTi character (CSS gradients, `--gz-guide`); softer fills; the
+  pinyin in `--blue`; the tapped character orange, as a family's new strokes. **The grid stays in
+  the KaiTi font**, not drawn from stroke data as on Families: at 19–25 px a font draws at once
+  and sharp, while drawing a 200-character passage from its strokes would read about 56 of the 83
+  stroke files (about 7 MB) and keep hundreds of SVG glyphs, which an iPhone XS would feel while
+  scrolling; UKai and the stroke data come from the same Arphic KaiTi, so the shapes agree. The
+  large pop-up is where the stroke drawing shows.
 - **Gestures** (`boxGestures` in `js/ui/gaozhi.js`, on the grid's host): a tap is the browser's
   own `click` (never sent after a scroll); a long press is `HOLD_MS` (450 ms) from `pointerdown`
   without moving more than 10 px (`pointermove`, `pointerup`, `pointercancel` stop it); the
@@ -418,14 +428,18 @@ writes the character (a speed bar: Slow, Normal, Fast); a long press opens the w
   `data-ch` (both rows in Compare); marks and empty boxes do nothing.
 - **The pop-up** (`strokePopup`): a 田字格 of `popupSize` (half the screen width, 140–220 px),
   placed inside the screen by `popupPlace`: centred over the tapped box and above it, below it
-  when there is no room, never past the edges. One pooled Hanzi Writer (`borrowWriter`, outline
-  on) animates the character at `STROKE_SPEEDS[passageSpeed]`; only the tapped character's
-  stroke data is loaded. A tap on the pop-up writes it again; a tap on another character moves
+  when there is no room, never past the edges. It is drawn as on the Families tab: the
+  character from its stroke data by `familyGlyph` (`js/ui/glyph.js`, all strokes black, the
+  dashed 田 lines; plain SVG, no Hanzi Writer, nothing to pool), in a card like `fm-head-box`,
+  written with `play()` at `STROKE_SPEEDS[passageSpeed]` (`familyGlyph`'s `speed`: 0.5, 1 = as on
+  Families, 2); only the tapped character's stroke data is loaded. A tap on the pop-up writes it again; a tap on another character moves
   it there (an older load that finishes late is dropped); a tap anywhere else, scrolling more
   than 24 px, a speed change, Compare, a redraw and leaving the page close it and give the
   writer back. A character without data shows still, with a note. The tapped box turns accent.
 - **Compare** (`gz-compare`): every row also has print boxes (`gz-print`, hidden otherwise) in
-  grid line 3, in the device's own Chinese typeface (`.sys`: PingFang SC, Microsoft YaHei…; no
+  grid line 3 (the rule is `.gz-box.gz-print`: with one class it lost to `.gz-box`'s `display:
+  flex`, the hidden boxes showed in line 2 and squeezed every row, the v2 bug; a small cascade
+  test in `passages.test.js` checks display and grid-row for each mode), in the device's own Chinese typeface (`.sys`: PingFang SC, Microsoft YaHei…; no
   download), 0.7 box; the KaiTi row's bottom line dashed, the pinyin line gone, 0.35 box between
   pairs. The Pinyin chip is off while Compare is on.
 - **Screens:** tab `passages` (every passage, newest first; + and the empty state open

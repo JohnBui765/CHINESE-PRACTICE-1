@@ -510,7 +510,7 @@ try {
   await page.screenshot({ path: shot('26-passage.png') });
   // A tap: the pop-up writes 商 over the page; a tap on another character moves it; a tap elsewhere closes it.
   await page.locator(`.passage-screen ${KAI}[data-ch="商"]`).click();
-  await page.locator('.passage-screen .gz-pop:not([hidden]) .sk-target svg').waitFor();
+  await page.locator('.passage-screen .gz-pop:not([hidden]) svg.fg path').first().waitFor(); // drawn from its strokes, as on the Families tab
   assert.equal(await page.locator('.wd-sheet').count(), 0, 'a tap does not open the word page');
   await page.waitForTimeout(1200);
   await page.screenshot({ path: shot('27-passage-strokes.png') });

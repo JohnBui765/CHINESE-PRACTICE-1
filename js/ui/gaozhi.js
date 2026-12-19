@@ -6,9 +6,10 @@
 // phone sideways makes them bigger without drawing the grid again.
 //
 // Also here: the touch gestures on the grid (a tap, a long press, never set off by scrolling)
-// and the stroke pop-up, a large 田字格 over the page that writes the tapped character.
+// and the stroke pop-up, a large 田字格 card over the page that writes the tapped character, drawn
+// as on the Families tab.
 import { h } from './dom.js';
-import { gridBox, borrowWriter } from './strokes.js';
+import { familyGlyph } from './glyph.js';
 import { strokeData } from '../data/strokes.js';
 
 // The pinyin's font size, as a fraction of the box: long syllables (zhuàng) are made smaller so
@@ -130,11 +131,11 @@ export function boxGestures(el, { onTap, onHold }) {
 
 /* ---------- the stroke pop-up ---------- */
 
-// The speeds of the speed bar: Hanzi Writer's stroke speed and the pause between strokes (ms).
+// The speeds of the speed bar: how fast the strokes are written (1 = as on the Families tab).
 export const STROKE_SPEEDS = {
-  slow: { speed: 0.4, delay: 650 },
-  normal: { speed: 1, delay: 400 },
-  fast: { speed: 2.2, delay: 150 },
+  slow: { speed: 0.5 },
+  normal: { speed: 1 },
+  fast: { speed: 2 },
 };
 
 // The pop-up's size in px for a screen `width` px wide.
@@ -155,23 +156,23 @@ export function popupPlace(boxRect, area, size, gap = 10, margin = 8) {
 }
 
 // host: the screen element (the pop-up is placed inside it); scroller: its scrolling part.
-// speedOf(): 'slow' | 'normal' | 'fast'. Returns { show(boxEl), hide(), replay(), isOpen() }.
+// speedOf(): 'slow' | 'normal' | 'fast'. The character is drawn as on the Families tab: from its
+// stroke data, in a card with the dashed 田 lines, written stroke by stroke (familyGlyph, plain
+// SVG: nothing to pool, nothing left behind). Returns { show(boxEl), hide(), replay(), isOpen() }.
 export function strokePopup(host, scroller, { speedOf }) {
   const el = h('div', { class: 'gz-pop', hidden: true, role: 'dialog', 'aria-label': 'Stroke order' });
   host.appendChild(el);
-  let lease = null;
+  let glyph = null;
   let current = null; // the box element shown
   let run = 0; // the newest show(); an older one that finishes loading later does nothing
-  let size = 0;
-
-  function release() {
-    if (lease) lease.release();
-    lease = null;
-  }
 
   function mark(on) {
-    if (!current) return;
-    current.classList.toggle('gz-tapped', on);
+    if (current) current.classList.toggle('gz-tapped', on);
+  }
+
+  function drop() {
+    if (glyph) glyph.stop();
+    glyph = null;
   }
 
   async function show(boxEl) {
@@ -184,31 +185,32 @@ export function strokePopup(host, scroller, { speedOf }) {
     const hostRect = host.getBoundingClientRect();
     const scrollRect = scroller.getBoundingClientRect();
     const r = boxEl.getBoundingClientRect();
-    size = popupSize(hostRect.width);
+    const size = popupSize(hostRect.width);
     const rel = (x) => ({ left: x.left - hostRect.left, right: x.right - hostRect.left, top: x.top - hostRect.top, bottom: x.bottom - hostRect.top, width: x.width, height: x.height });
     const place = popupPlace(rel(r), rel(scrollRect), size);
     Object.assign(el.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${size}px`, height: `${size}px` });
     el.classList.toggle('below', place.below);
     const data = await strokeData(ch);
     if (id !== run) return;
-    release();
-    const box = gridBox(size, { className: 'gz-pop-box' });
+    drop();
     if (data) {
-      const { speed, delay } = STROKE_SPEEDS[speedOf()] || STROKE_SPEEDS.normal;
-      lease = borrowWriter(box, ch, data, { size, outline: true, speed, delay });
-      el.replaceChildren(box.el);
+      const { speed } = STROKE_SPEEDS[speedOf()] || STROKE_SPEEDS.normal;
+      glyph = familyGlyph(data, size, { inherited: data.strokes.map((_, i) => i), label: ch, speed });
+      el.replaceChildren(glyph.el);
       el.hidden = false;
-      lease.writer.animateCharacter();
+      glyph.play();
     } else {
       // Not one of the 3,500 common characters: no stroke data, the character itself.
-      box.target.replaceWith(h('span', { class: 'gz-pop-still kai', lang: 'zh', style: { fontSize: `${Math.round(size * 0.7)}px` } }, ch));
-      el.replaceChildren(box.el, h('span', { class: 'gz-pop-note' }, 'No stroke order for this character'));
+      el.replaceChildren(
+        h('span', { class: 'gz-pop-still kai', lang: 'zh', style: { fontSize: `${Math.round(size * 0.7)}px` } }, ch),
+        h('span', { class: 'gz-pop-note' }, 'No stroke order for this character'),
+      );
       el.hidden = false;
     }
   }
 
   function replay() {
-    if (lease) lease.writer.animateCharacter();
+    if (glyph) glyph.play();
   }
 
   function hide() {
@@ -216,7 +218,7 @@ export function strokePopup(host, scroller, { speedOf }) {
     mark(false);
     current = null;
     el.hidden = true;
-    release();
+    drop();
     el.replaceChildren();
   }
 

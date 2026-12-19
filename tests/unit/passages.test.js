@@ -190,6 +190,49 @@ test('gestures: a tap, a long press (its click swallowed), and a finger that scr
   assert.deepEqual(Object.keys(g.listeners), []);
 });
 
+// A small cascade for passages.css: which value of `prop` an element with `classes`, inside
+// ancestors with `ancestors` classes, gets. Only class selectors (.a.b, .x .a.b) are used; a
+// selector with anything else (:not, +, [ ]) is skipped. Higher specificity wins, then the later rule.
+function cssValue(css, prop, classes, ancestors = []) {
+  const rules = [];
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const decl = m[2].split(';').map((d) => d.split(':').map((x) => x.trim())).find(([k]) => k === prop);
+    if (!decl) continue;
+    for (const sel of m[1].split(',').map((x) => x.trim())) rules.push({ sel, value: decl.slice(1).join(':'), order: rules.length });
+  }
+  let best = null;
+  for (const r of rules) {
+    if (/[^.\w\s-]/.test(r.sel)) continue;
+    const parts = r.sel.split(/\s+/).map((p) => p.split('.').filter(Boolean));
+    const last = parts.pop();
+    if (!last.every((c) => classes.includes(c))) continue;
+    if (!parts.every((p) => p.every((c) => ancestors.includes(c)))) continue;
+    const spec = last.length + parts.reduce((n, p) => n + p.length, 0);
+    if (!best || spec > best.spec || (spec === best.spec && r.order > best.order)) best = { spec, order: r.order, value: r.value };
+  }
+  return best ? best.value : null;
+}
+
+test("the grid's CSS: the print boxes are hidden outside Compare and every box keeps its own line", async () => {
+  const css = await readFile(new URL('../../css/screens/passages.css', import.meta.url), 'utf8');
+  const kai = ['gz-box', 'gz-char'];
+  const print = ['gz-box', 'gz-print', 'gz-char'];
+  // Normal: only the pinyin line and the KaiTi boxes take part (this caught the v2 bug, where the
+  // print boxes showed and landed in line 2 after the KaiTi boxes).
+  assert.equal(cssValue(css, 'display', print, ['gz', 'gz-row']), 'none');
+  assert.equal(cssValue(css, 'display', kai, ['gz', 'gz-row']), 'flex');
+  assert.equal(cssValue(css, 'grid-row', kai, ['gz', 'gz-row']), '2');
+  assert.equal(cssValue(css, 'grid-row', ['gz-py'], ['gz', 'gz-row']), '1');
+  // Compare: the print boxes in line 3, no pinyin line.
+  assert.equal(cssValue(css, 'display', print, ['gz', 'gz-compare', 'gz-row']), 'flex');
+  assert.equal(cssValue(css, 'grid-row', print, ['gz', 'gz-compare', 'gz-row']), '3');
+  assert.equal(cssValue(css, 'grid-row', kai, ['gz', 'gz-compare', 'gz-row']), '2');
+  assert.equal(cssValue(css, 'display', ['gz-py'], ['gz', 'gz-compare', 'gz-row']), 'none');
+  // The grid has exactly the columns of the row, so no box can make an extra one.
+  assert.equal(cssValue(css, 'grid-template-columns', ['gz-row'], ['gz']), 'repeat(var(--cols), 1fr)');
+});
+
 test('the Hanzi Grid files are the passage code itself (copied unchanged, not edited)', async () => {
   const text = await readFile(new URL('../../js/core/grid/passage.js', import.meta.url), 'utf8');
   assert.match(text, /^\/\/ Tab 3 · Passage 稿纸/);
