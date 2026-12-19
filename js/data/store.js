@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   voiceURI: '', // '' = the best Chinese voice on this device
   speechRate: 0.9, // 0.5 .. 1.2
   autoSpeak: true, // say the word when the answer is shown
+  passageColumns: 18, // Passages tab: boxes per row (15, 18 or 20, as on Hanzi Grid's 12, 10 and 8.5 mm PDFs)
 });
 
 const APP_ID = 'chinese-practice-1';
@@ -77,6 +78,35 @@ export async function deleteList(id) {
   await db.del('lists', id);
   await db.delWhere('progress', 'listId', id);
   emit({ store: 'lists', id, deleted: true });
+}
+
+/* ---------- passages (the Passages tab) ---------- */
+
+// A passage: { id, name, rawText, createdAt, updatedAt }. rawText is the text as pasted, in
+// Hanzi Grid's passage format (or plain Chinese text); it is read again each time it is shown.
+
+export async function getPassages() {
+  const passages = await db.getAll('passages');
+  return passages.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
+export async function getPassage(id) {
+  if (!id) return null;
+  return (await db.get('passages', id)) || null;
+}
+
+export async function savePassage(passage) {
+  const now = Date.now();
+  const value = { rawText: '', createdAt: now, ...passage, updatedAt: now };
+  await db.put('passages', value);
+  requestPersistence();
+  emit({ store: 'passages', id: value.id });
+  return value;
+}
+
+export async function deletePassage(id) {
+  await db.del('passages', id);
+  emit({ store: 'passages', id, deleted: true });
 }
 
 /* ---------- progress ---------- */
@@ -149,11 +179,12 @@ export async function getHistory({ listId, limit = 200 } = {}) {
 /* ---------- backup ---------- */
 
 export async function exportAll() {
-  const [lists, progress, settingsRows, history] = await Promise.all([
+  const [lists, progress, settingsRows, history, passages] = await Promise.all([
     db.getAll('lists'),
     db.getAll('progress'),
     db.getAll('settings'),
     db.getAll('history'),
+    db.getAll('passages'),
   ]);
   return {
     app: APP_ID,
@@ -163,6 +194,7 @@ export async function exportAll() {
     progress,
     settings: Object.fromEntries(settingsRows.map((r) => [r.key, r.value])),
     history: history.map(({ id, ...rest }) => rest),
+    passages,
   };
 }
 
@@ -178,6 +210,7 @@ export function validateBackup(data) {
 }
 
 export const isListRecord = (l) => !!l && typeof l.id === 'string' && Array.isArray(l.entries);
+export const isPassageRecord = (p) => !!p && typeof p.id === 'string' && typeof p.rawText === 'string';
 
 // mode 'replace' wipes current data first; 'merge' keeps the newer copy of
 // each list / progress record and adds history entries that are not present.
@@ -186,18 +219,22 @@ export async function importAll(data, { mode = 'merge' } = {}) {
   const lists = data.lists.filter(isListRecord);
   const progress = (data.progress || []).filter((p) => p && typeof p.itemId === 'string');
   const history = (data.history || []).filter((h) => h && typeof h.at === 'number');
+  // Backups made before the Passages tab have no passages: a merge keeps the passages here.
+  const passages = (data.passages || []).filter(isPassageRecord);
 
   if (mode === 'replace') {
     // One transaction: an interruption never leaves the data half wiped.
     const settingsRows = Object.entries(data.settings || {})
       .filter(([key]) => key in DEFAULT_SETTINGS)
       .map(([key, value]) => ({ key, value }));
-    await db.replaceAll({ lists, progress, history: history.map(({ id, ...rest }) => rest) }, { settings: settingsRows });
+    await db.replaceAll({ lists, progress, history: history.map(({ id, ...rest }) => rest), passages }, { settings: settingsRows });
     await loadSettings();
   } else {
     const existingLists = new Map((await db.getAll('lists')).map((l) => [l.id, l]));
     const newerLists = lists.filter((l) => !existingLists.has(l.id) || (l.updatedAt || 0) > (existingLists.get(l.id).updatedAt || 0));
     await db.putMany('lists', newerLists);
+    const existingPassages = new Map((await db.getAll('passages')).map((p) => [p.id, p]));
+    await db.putMany('passages', passages.filter((p) => !existingPassages.has(p.id) || (p.updatedAt || 0) > (existingPassages.get(p.id).updatedAt || 0)));
     const existingProgress = await getProgress();
     const newerProgress = progress.filter((p) => !existingProgress.has(p.itemId) || (p.last || 0) > (existingProgress.get(p.itemId).last || 0));
     await db.putMany('progress', newerProgress);

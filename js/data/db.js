@@ -2,13 +2,14 @@
 // browsers/modes where IndexedDB is unavailable (data then lasts one session).
 
 const DB_NAME = 'chinese-practice-1';
-const VERSION = 1;
+const VERSION = 2; // 2: the passages store (the Passages tab)
 
 export const STORES = {
   lists: { keyPath: 'id' },
   progress: { keyPath: 'itemId', indexes: [['listId', 'listId']] },
   settings: { keyPath: 'key' },
   history: { autoIncrement: true, keyPath: 'id', indexes: [['listId', 'listId'], ['at', 'at']] },
+  passages: { keyPath: 'id' },
 };
 
 let dbPromise = null;

@@ -4,7 +4,8 @@ An offline web app (PWA) for drilling the words, characters and sentences of the
 lessons. Its input is the **lesson list** that Hanzi Grid (repository
 `CHINESE-HANDWRITING-PRACTICE-1`) saves: words with pinyin and meaning, their characters on `> `
 lines, example sentences on `= ` lines. It is iPhone-first (Safari, added to the Home Screen) and
-also works in Chrome or Edge on Windows. The owner is an HSK 1 beginner.
+also works in Chrome or Edge on Windows. The owner is an HSK 1 beginner. It also shows whole
+passages on 稿纸 in Hanzi Grid's passage format, laid out as on Hanzi Grid's PDF (see "Passages").
 
 **The app never calls an AI, an API or another website.** After the first visit everything works
 with no connection.
@@ -44,18 +45,24 @@ app can be copied to the other:
   (`today`, `lists`, `practice`, `mode-flashcard`, `mode-cloze`, `settings`), `js/ui/` (`dom`,
   `components`, `icons`, `router`, `viewport`, `clipboard`), `js/core/` (`util`, `srs`, `text`),
   `js/data/db.js`, `tools/serve.mjs`, the srs tests. Only storage names were changed (see
-  "Hosting and offline"), and one line of `components.js`: the Families tab in `TABS`. `js/data/store.js`, `js/screens/practice/{session,practice,results}.js`,
+  "Hosting and offline"), and two lines of `components.js`: the Families and Passages tabs in `TABS`; `db.js` got the
+  `passages` store (version 2). `js/data/store.js`, `js/screens/practice/{session,practice,results}.js`,
   `js/screens/practice/cloze.js` (its "In context" mode, cut down to the word bank), `today.js`,
   `lists.js`, `settings.js` are adapted copies.
 - From **Hanzi Grid**: `js/core/extract.js` (the lesson and reply reader), `js/core/pinyin.js`,
   `js/core/listedit.js`, `data/common3500.txt`, `data/font-chars.txt`, `fonts/` (the two subset
   fonts, licences), `prompts/`, their tests and fixtures. Unchanged.
-- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
-  `js/ui/{files,strokes,word,drill,glyph,family}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
-  `js/screens/{import,list-detail,families,family}.js`, `js/screens/practice/{recall,write,pinyin,choose,match}.js`,
-  `css/screens/{hanzi,families}.css`, `tools/{update-sw,make-icons,make-strokes,make-parts}.mjs`, `icons/`,
+- From **Hanzi Grid** (its tab 3, Passage 稿纸, commit d5cf64d of 2026-12-17): `js/core/grid/`
+  (`passage.js`, `extract.js`, `pinyin.js`, `layout.js`, `parts-of-speech.js`), **unchanged**, so
+  a fix there can be copied here. They are newer than `js/core/extract.js` (which the lists use and
+  which was not touched); only the Passages tab imports `js/core/grid/`. `layoutPassage` (the PDF)
+  is in the copy but not used.
+- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
+  `js/ui/{files,strokes,word,drill,glyph,family,gaozhi}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
+  `js/screens/{import,list-detail,families,family,passages,passage,passage-import}.js`, `js/screens/practice/{recall,write,pinyin,choose,match}.js`,
+  `css/screens/{hanzi,families,passages}.css`, `tools/{update-sw,make-icons,make-strokes,make-parts}.mjs`, `icons/`,
   `data/strokes/`, `data/hsk/`, `data/parts/`, the tests in
-  `tests/unit/{lists,session,strokes,pinyincheck,choose,speech,search,drill,hsk,gaps,match,parts}.test.js` and
+  `tests/unit/{lists,session,strokes,pinyincheck,choose,speech,search,drill,hsk,gaps,match,parts,passages}.test.js` and
   `tests/e2e/flows.mjs`.
 
 ## Pronunciation
@@ -368,6 +375,49 @@ map but in the app's own style: tap 见 and see 现 视 觉 grow from it.
   its own page.
 - Only the ten maps' links are checked by a person; the rest are worked out from the data.
 
+## Passages (稿纸: a whole text, as on Hanzi Grid's PDF)
+
+Asked for on 2026-12-19. The owner gets a passage from an AI with Hanzi Grid's passage prompts
+(write a passage at an HSK level; copy a textbook text, dialogues as one paragraph per turn:
+王方：…). Easy ones they read on Hanzi Grid's PDF; others they paste here to see the whole text and
+tap a character for its stroke order. The owner's picks: a fifth tab; rows like the PDF (18
+boxes, 15 and 20 as choices) rather than fitting the screen; the pinyin hidden until Show pinyin;
+a tap opens the existing word page (a large box) rather than drawing in the small box; the
+sentence list with pinyin, English and a speaker under the grid.
+
+- **Reading and line rules:** Hanzi Grid's own (`js/core/grid/passage.js`: `readPassage`,
+  `passageRows`, `alignPinyin`, `passageChecks`; spec in Hanzi Grid's `docs/passage-tab.md`).
+  The same text gives the same rows as on Hanzi Grid's PDF: the title centred
+  (`floor((C − n) / 2)`), each paragraph (each turn of a dialogue) with 2 indent boxes, ，。、；：？！”’》
+  never starting a row (they join the last box, at most 2), “‘《 never ending one, …… —— never
+  split. The answer key's textbook pinyin (no 3rd-tone change; 儿 of an r-ending gets `r`).
+  Plain Chinese text works too (each line a paragraph, no pinyin).
+- **`js/core/gaozhi.js`** (pure): `gaozhiRows(passage, columns)` = `passageRows` with each box's
+  syllable in lower case (`''` for marks, or where the pinyin does not fit: never shifted) and its
+  sentence index; `columnsOf` (15, 18, 20; else 18); `passageCounts`, `countsLabel` ("3
+  paragraphs · 152 boxes"); `checksFor(passage, sets)`; `canSave` (not when unfinished, the
+  prompt's example, empty, or a whole-passage error such as too long; a character missing from
+  the fonts is shown red but does not block, as only the PDF needs it).
+- **The grid** (`js/ui/gaozhi.js`, `css/screens/passages.css`): HTML and CSS, no canvas. The grid
+  is a size container (`container-type: inline-size`): a box is `100cqw / columns`, so turning
+  the phone redraws nothing. Each row is one CSS grid: the pinyin line (0.6 box, as 6 mm over
+  10 mm) above the boxes. Colours of the PDF: red lines `#c0392b`, indent `#fff3c4`, punctuation
+  boxes `#dce9f7`, pinyin `#1f4e8c` (dark-mode variants). Characters in KaiTi at 0.8 box, marks
+  from the print font (。 lower left). A joined box: its character at 0.9 size moved 0.08 box left,
+  each joined mark centred 0.2 box past the row's right edge (the second 0.4 box further).
+  Pinyin text is `--k` × box (0.42, smaller for long syllables, `pinyinScale`); it stays in place
+  but hidden until Show pinyin.
+- **Screens:** tab `passages` (every passage, newest first; + and the empty state open
+  `passage-import`); `passage-import` (modal: Paste, Open file…, the text, the name from the `#`
+  line, Hanzi Grid's notices and check list, Save · counts; a draft kept 24 h under
+  `chinese-practice-1.passage.draft.<id|new>`); `passage` (`{ passageId }`: Boxes per row
+  (setting `passageColumns`), Show pinyin, the grid, the sentence list; a tap on a character runs
+  `entryForChar` and `showWord`; … menu: Edit passage, Save as .txt file (`toPassageText`, which
+  Hanzi Grid reads), Delete passage).
+- **Not built:** Hanzi Grid's prompts here (the owner uses Hanzi Grid's), a PDF, drawing the
+  strokes inside the small boxes, practising a passage. Not verified on the owner's iPhone: the
+  layout at 19-point boxes, tapping a box, the speech.
+
 ## Hosting and offline
 
 - Public repo `johnbui765/CHINESE-PRACTICE-1`, GitHub Pages from the `main` branch root:
@@ -385,7 +435,8 @@ map but in the app's own style: tap 见 and see 现 视 觉 grow from it.
     `caches.match()`), deletes on activate only caches that start with `chinese-practice-1-`,
     serves cache first then network, and answers navigations with the cached shell. A new version
     is offered with an **Update** toast; tapping it sends `SKIP_WAITING`.
-  - IndexedDB database `chinese-practice-1` (stores `lists`, `progress`, `settings`, `history`).
+  - IndexedDB database `chinese-practice-1` (stores `lists`, `progress`, `settings`, `history`,
+    `passages`; version 2).
     localStorage keys start with `chinese-practice-1.` (`nav`, `session`, `import.draft.<id>`,
     `installHintDismissed`). Never call `localStorage.clear()` or touch other keys.
   - Ask once for persistent storage; ignore the answer.
@@ -416,17 +467,20 @@ among the 3,500 common ones orange (`data/common3500.txt`).
 // History: { at, listId, mode, total, correct }
 // Settings (store "settings"; defaults in js/data/store.js DEFAULT_SETTINGS):
 { theme: 'system'|'light'|'dark', scope: 'words'|'chars'|'all', reviewLimit: 20, autoAdvance: 0, showPrint: true,
-  writeOutline: false, writeHintAfter: 3, writeLeniency: 1, pinyinTones: true, voiceURI: '', speechRate: 0.9, autoSpeak: true }
+  writeOutline: false, writeHintAfter: 3, writeLeniency: 1, pinyinTones: true, voiceURI: '', speechRate: 0.9, autoSpeak: true, passageColumns: 18 }
+// Passage (store "passages"): rawText is the pasted text, read again with readPassage each time
+{ id, name, rawText, createdAt, updatedAt }
 ```
 
 - `withIds(entries, oldEntries)` (`js/core/lists.js`) gives ids; on **Edit list** an entry with
   the same word at the same depth keeps its id (in order), so its progress survives.
-- Backups: `{ app: 'chinese-practice-1', version: 1, lists, progress, settings, history }`;
+- Backups: `{ app: 'chinese-practice-1', version: 1, lists, progress, settings, history, passages }`
+  (`passages` optional: an older backup merged in keeps the passages);
   merge or replace (one transaction).
 
 ## Screens
 
-Tabs **Today · Lists · Families · Settings** (the Vocab Studio shell: navigation stack with swipe back,
+Tabs **Today · Lists · Passages · Families · Settings** (the Vocab Studio shell: navigation stack with swipe back,
 restored after iOS evicts the app; modals from the bottom).
 
 - **Today:** onboarding on first run (Add your first list / Try a sample list: Bài 7), storage
@@ -460,6 +514,7 @@ restored after iOS evicts the app; modals from the bottom).
   the session is saved as soon as the last card is graded; the snapshot lets a session resume.
 - **Results:** accuracy ring, Knew / Missed / Time, the missed entries (a tap opens the word page;
   the speaker sits beside the row's button), Practise mistakes.
+- **Passages:** whole texts on 稿纸 (see "Passages").
 - **Families:** the parts of characters and what grows from them (see "Families").
 - **Settings:** what to practise, cards per review, continue after grading, show the print
   form, theme, backup export/restore, storage, help sheets.
@@ -492,12 +547,13 @@ restored after iOS evicts the app; modals from the bottom).
 
 ```
 index.html, manifest.webmanifest, sw.js
-css/app.css, css/screens/*.css           design system; hanzi.css = fonts + Chinese pieces; families.css
+css/app.css, css/screens/*.css           design system; hanzi.css = fonts + Chinese pieces; families.css; passages.css
 js/app.js                                boot: database, settings, theme, router, service worker
-js/core/   extract.js pinyin.js listedit.js (Hanzi Grid) · util.js srs.js text.js (Vocab Studio) · lists.js strokes.js pinyincheck.js choose.js drill.js hsk.js gaps.js match.js parts.js (new)
+js/core/   extract.js pinyin.js listedit.js (Hanzi Grid) · util.js srs.js text.js (Vocab Studio) · lists.js strokes.js pinyincheck.js choose.js drill.js hsk.js gaps.js match.js parts.js gaozhi.js (new)
+js/core/grid/ passage.js extract.js pinyin.js layout.js parts-of-speech.js (Hanzi Grid's tab 3, unchanged)
 js/data/   db.js store.js chars.js sample.js strokes.js hsk.js parts.js
-js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js strokes.js word.js drill.js speech.js glyph.js family.js
-js/screens/ today.js lists.js import.js list-detail.js families.js family.js settings.js index.js
+js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js strokes.js word.js drill.js speech.js glyph.js family.js gaozhi.js
+js/screens/ today.js lists.js import.js list-detail.js families.js family.js passages.js passage.js passage-import.js settings.js index.js
 js/screens/practice/ session.js practice.js recall.js write.js pinyin.js choose.js cloze.js match.js results.js
 vendor/ hanzi-writer.esm.js (+ licence, VERSIONS.txt)
 fonts/ data/ (common3500, font-chars, strokes/ + forms.json, stroke-chars, hsk/, parts/) prompts/ icons/
@@ -521,7 +577,8 @@ pronunciation section and voice sheet (no voices in headless Chromium) → the L
 (shui: 水 and 睡觉; 水's page has three sentences with speakers and no progress) → the Families
 tab (side forms drawn) → the 见 family (视 现 觉; 现 blue, its 4 strokes of 见 black) → a tap grows
 觉 → 现's word page, its Families chips (王, 见), 见's family inside the sheet and back → the
-search (water: 氵; 请: 讠 青) → 言字旁's family → manifest id →
+search (water: 氵; 请: 讠 青) → 言字旁's family → Passages (paste a dialogue, Save, the rows of the
+18-box PDF, Show pinyin with 这儿 zhè r, 15 boxes per row, a tap opens 商's word page) → manifest id →
 service worker cache prefix → other apps' caches untouched → offline reload with the KaiTi font.
 Strokes are drawn with the mouse along the data's medians (`drawChar`: it reads the writer's SVG
 transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/output/`.
@@ -554,6 +611,8 @@ transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/out
    built: practising families ("Write the family", "Build the character"), a Families result in
    the Lists search. Not checked by a person: the generated links, the Vietnamese names. Not
    verified on the owner's iPhone: the animations, tapping the boxes.
+3e. **Passages (稿纸)** — done (2026-12-19; see "Passages"). The browser test's Passages step
+   was written but not run (no Chromium in that session).
 5. **Polish:** the AI prompt flow (Copy prompt / paste reply, filling in pinyin, meanings and
    example sentences like Hanzi Grid), README checklist on the owner's iPhone, a shared
    character bank across lists.

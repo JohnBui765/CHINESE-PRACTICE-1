@@ -1,0 +1,161 @@
+// The Passages tab: Hanzi Grid's reader and 稿纸 line rules (js/core/grid/, copied unchanged)
+// as the screen uses them (js/core/gaozhi.js), and passages in the store and in backups.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { readPassage, gaozhiRows, columnsOf, passageCounts, countsLabel, checksFor, canSave, DEFAULT_COLUMNS } from '../../js/core/gaozhi.js';
+import { toPassageText } from '../../js/core/grid/passage.js';
+import { pinyinScale } from '../../js/ui/gaozhi.js';
+import * as store from '../../js/data/store.js';
+
+const DIALOGUE = `# 在商店 | Zài shāngdiàn | At the shop
+1 | 王方：你好！ | Wáng Fāng: Nǐ hǎo! | Wang Fang: Hello!
+1 | 请问，这个多少钱？ | Qǐngwèn, zhège duōshao qián? | Excuse me, how much is this?
+2 | 李明：这儿有二十块。 | Lǐ Míng: Zhèr yǒu èrshí kuài. | Li Ming: Here is twenty yuan.
+3 | 他笑着说：“好，我买一个。你也要吗？” | Tā xiàozhe shuō: "Hǎo, wǒ mǎi yí ge. Nǐ yě yào ma?" | He smiled and said: "OK, I'll buy one. Do you want one too?"
+# total: 4`;
+
+// A row as text: · empty, ▒ indent, a joined mark after its box in brackets.
+const show = (row) => row.cells.map((c) => (c.kind === 'indent' ? '▒' : c.ch || '·') + (c.joined.length ? `[${c.joined.join('')}]` : '')).join('');
+
+test('a dialogue reads into a title and one paragraph per turn', () => {
+  const p = readPassage(DIALOGUE, 'x');
+  assert.equal(p.name, '在商店');
+  assert.deepEqual(p.title, { text: '在商店', pinyin: 'Zài shāngdiàn', meaning: 'At the shop' });
+  assert.equal(p.sentences.length, 4);
+  assert.deepEqual(p.sentences.map((s) => s.paragraph), [1, 1, 2, 3]);
+  assert.equal(p.sentences[3].text, '他笑着说：“好，我买一个。你也要吗？”');
+  assert.equal(p.sentences[3].pinyin, 'Tā xiàozhe shuō: "Hǎo, wǒ mǎi yí ge. Nǐ yě yào ma?"');
+});
+
+test('18 boxes per row: the rows of Hanzi Grid\'s 10 mm PDF', () => {
+  const rows = gaozhiRows(readPassage(DIALOGUE, 'x'), 18).map(show);
+  assert.deepEqual(rows, [
+    '·······在商店········',
+    '▒▒王方：你好！请问，这个多少钱？·',
+    '▒▒李明：这儿有二十块。······',
+    '▒▒他笑着说：“好，我买一个。你也要',
+    '吗？”···············',
+  ]);
+});
+
+test('10 boxes: a mark that may not start a row joins the last box; “ never ends a row', () => {
+  const rows = gaozhiRows(readPassage(DIALOGUE, 'x'), 10);
+  // columnsOf only allows 15, 18, 20: 10 becomes the default.
+  assert.equal(rows[0].cells.length, DEFAULT_COLUMNS);
+  const p = readPassage('1 | 我们去公园玩，好吗？ |  | \n1 | 他说：“好！” |  | ', 'x');
+  // 15 boxes: 我们去公园玩，好吗？ fills 2 + 10; 他说： fills 13-15, “ would take box 16: next row.
+  assert.deepEqual(gaozhiRows(p, 15).map(show), ['▒▒我们去公园玩，好吗？他说：', '“好！”···········']);
+  const full = readPassage('1 | 我和妈妈每天早上一起去公园里走路。” |  | ', 'x');
+  const rows18 = gaozhiRows(full, 18);
+  assert.deepEqual(rows18.map(show), ['▒▒我和妈妈每天早上一起去公园里走路[。”]']);
+  assert.equal(rows18[0].cells[17].kind, 'char');
+});
+
+test('boxes per row: 15, 18 or 20; anything else is 18', () => {
+  assert.equal(columnsOf(15), 15);
+  assert.equal(columnsOf('20'), 20);
+  assert.equal(columnsOf(12), 18);
+  assert.equal(columnsOf(undefined), 18);
+  const p = readPassage(DIALOGUE, 'x');
+  for (const n of [15, 18, 20]) {
+    const rows = gaozhiRows(p, n);
+    assert.ok(rows.every((r) => r.cells.length === n));
+    // The title is centred: floor((n - 3) / 2) empty boxes before it.
+    assert.equal(rows[0].cells.findIndex((c) => c.ch === '在'), Math.floor((n - 3) / 2));
+    assert.ok(rows[0].title && !rows[1].title);
+  }
+});
+
+test('each box gets its syllable in lower case; marks get none; 儿 of an r-ending gets r', () => {
+  const rows = gaozhiRows(readPassage(DIALOGUE, 'x'), 18);
+  const pinyinOf = (row) => row.cells.filter((c) => c.kind === 'char' || c.kind === 'mark').map((c) => c.pinyin);
+  assert.deepEqual(pinyinOf(rows[0]), ['zài', 'shāng', 'diàn']);
+  assert.deepEqual(pinyinOf(rows[1]).slice(0, 6), ['wáng', 'fāng', '', 'nǐ', 'hǎo', '']);
+  assert.deepEqual(pinyinOf(rows[2]), ['lǐ', 'míng', '', 'zhè', 'r', 'yǒu', 'èr', 'shí', 'kuài', '']);
+  // The sentence each box belongs to (-1 = the title), for the screen.
+  assert.equal(rows[0].cells.find((c) => c.ch === '在').sentence, -1);
+  assert.equal(rows[2].cells.find((c) => c.ch === '李').sentence, 2);
+  assert.equal(rows[2].cells[17].sentence, null);
+});
+
+test('pinyin that does not fit leaves the boxes blank, never shifted', () => {
+  const p = readPassage('1 | 我很好。 | Wǒ hěn. | I am fine.', 'x');
+  const cells = gaozhiRows(p, 18)[0].cells.filter((c) => c.kind === 'char');
+  assert.deepEqual(cells.map((c) => c.pinyin), ['', '', '']);
+  const checks = checksFor(p, null);
+  assert.match(checks.sentences[0].warnings.join(' '), /pinyin does not fit/);
+});
+
+test('plain Chinese text: each line a paragraph, no pinyin', () => {
+  const p = readPassage('王方：你好！请问，这个多少钱？\n李明：二十块。', 'Shop');
+  assert.equal(p.plain, true);
+  assert.equal(p.name, 'Shop');
+  assert.deepEqual(p.sentences.map((s) => `${s.paragraph}${s.text}`), ['1王方：你好！', '1请问，这个多少钱？', '2李明：二十块。']);
+  assert.ok(gaozhiRows(p, 18).every((r) => r.cells.every((c) => c.pinyin === '')));
+});
+
+test('counts and what can be saved', () => {
+  const p = readPassage(DIALOGUE, 'x');
+  assert.deepEqual(passageCounts(p), { boxes: 44, characters: 28, sentences: 4, paragraphs: 3 });
+  assert.equal(countsLabel(p), '3 paragraphs · 44 boxes');
+  assert.equal(countsLabel(readPassage('好。', 'x')), '1 paragraph · 2 boxes');
+  assert.deepEqual(canSave(p, checksFor(p, null)), { ok: true, reason: '' });
+  assert.equal(canSave(null).ok, false);
+  const unfinished = readPassage(`${DIALOGUE.replace('# total: 4', '')}\n# continue from paragraph 4`, 'x');
+  assert.equal(canSave(unfinished, checksFor(unfinished, null)).reason, 'unfinished');
+  const example = readPassage('# 我的小猫 | Wǒ de xiǎo māo | My little cat\n1 | 我养了一只小猫。 | Wǒ yǎng le yì zhī xiǎo māo. | I have a little cat.\n1 | 它很喜欢睡觉。 | Tā hěn xǐhuan shuìjiào. | It loves to sleep.\n2 | 下雨的时候，小猫不去外边。 | Xià yǔ de shíhou, xiǎo māo bú qù wàibian. | When it rains, the little cat doesn\'t go outside.\n# total: 3', 'x');
+  assert.equal(canSave(example, checksFor(example, null)).reason, 'example');
+  assert.equal(canSave(readPassage('hello', 'x'), null).reason, 'empty');
+});
+
+test('the character lists: a character missing from the fonts is an error on its sentence', async () => {
+  const p = readPassage('1 | 我们國家很大。 |  | ', 'x');
+  const sets = { common: new Set([...'我们家很大']), fonts: new Set([...'我们家很大']) };
+  const checks = checksFor(p, sets);
+  assert.match(checks.sentences[0].errors.join(' '), /國/);
+  assert.equal(canSave(p, checks).ok, true); // the screen still shows it (only the PDF refuses)
+});
+
+test('saved as text, read back the same', () => {
+  const p = readPassage(DIALOGUE, 'x');
+  const again = readPassage(toPassageText(p), 'y');
+  assert.deepEqual(again.title, p.title);
+  assert.deepEqual(again.sentences.map((s) => [s.paragraph, s.text, s.pinyin, s.meaning]), p.sentences.map((s) => [s.paragraph, s.text, s.pinyin, s.meaning]));
+});
+
+test('long syllables get a smaller font so they fit over their box', () => {
+  assert.equal(pinyinScale('nǐ'), 0.42);
+  assert.ok(pinyinScale('zhuàng') < 0.42);
+  // About 0.55 em per letter: six letters stay inside the box.
+  assert.ok(pinyinScale('zhuàng') * 6 * 0.55 <= 1);
+});
+
+test('the Hanzi Grid files are the passage code itself (copied unchanged, not edited)', async () => {
+  const text = await readFile(new URL('../../js/core/grid/passage.js', import.meta.url), 'utf8');
+  assert.match(text, /^\/\/ Tab 3 · Passage 稿纸/);
+  assert.match(text, /export function passageRows\(passage, columns\)/);
+});
+
+test('passages are stored, backed up and restored', async () => {
+  await store.openDatabase();
+  const saved = await store.savePassage({ id: 'p1', name: '在商店', rawText: DIALOGUE });
+  assert.ok(saved.createdAt && saved.updatedAt);
+  assert.equal((await store.getPassage('p1')).rawText, DIALOGUE);
+  const backup = await store.exportAll();
+  assert.equal(backup.passages.length, 1);
+  await store.deletePassage('p1');
+  assert.equal(await store.getPassage('p1'), null);
+  // An old backup (no passages) merged in keeps what is here.
+  await store.savePassage({ id: 'p2', name: 'Other', rawText: '好。' });
+  await store.importAll({ ...backup, passages: undefined }, { mode: 'merge' });
+  assert.equal((await store.getPassages()).length, 1);
+  await store.importAll(backup, { mode: 'merge' });
+  assert.deepEqual((await store.getPassages()).map((p) => p.id).sort(), ['p1', 'p2']);
+  await store.importAll(backup, { mode: 'replace' });
+  assert.deepEqual((await store.getPassages()).map((p) => p.id), ['p1']);
+  // A broken record in a backup is skipped.
+  await store.importAll({ ...backup, passages: [{ id: 'bad' }] }, { mode: 'merge' });
+  assert.equal(await store.getPassage('bad'), null);
+  assert.equal(store.settings().passageColumns, 18);
+});

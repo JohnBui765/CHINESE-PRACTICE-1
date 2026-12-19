@@ -1,7 +1,7 @@
 // End-to-end check in Chromium at iPhone size: the app serves at the GitHub Pages path, the
 // sample list loads, a recall session runs to its results, a list is pasted in, a word is found
 // and its word page shows how to write it, "Write it" runs with a deliberate mistake, every
-// practice mode runs, the Families tab and a family work, the manifest id resolves to the
+// practice mode runs, the Families tab and a family work, a passage shows on 稿纸, the manifest id resolves to the
 // repository path, the service worker caches under the app's own prefix, the app works offline,
 // and other apps' caches are left alone.
 // Screenshots go to tests/output/.
@@ -480,6 +480,45 @@ try {
   await page.locator('.nav-back').first().click();
   await idle();
   await page.locator('.families-screen .lists-clear').click();
+
+  // 4l. Passages: paste a dialogue in Hanzi Grid's passage format, save it; the page shows it on
+  // 稿纸 with Hanzi Grid's rows (18 boxes, the title centred, 2 indent boxes per turn), the
+  // pinyin appears with Show pinyin (儿 of 这儿 gets r), 15 boxes per row redraws the grid, a tap
+  // on a character opens its word page, the sentence list has a speaker per sentence.
+  await page.locator('.screen:not(.covered) .tabbar').getByText('Passages').click();
+  await idle();
+  await page.getByRole('button', { name: 'Add a passage' }).first().click();
+  await idle();
+  await page.locator('.imp-text').fill(
+    '# 在商店 | Zài shāngdiàn | At the shop\n1 | 王方：你好！ | Wáng Fāng: Nǐ hǎo! | Wang Fang: Hello!\n2 | 李明：这儿有二十块。 | Lǐ Míng: Zhèr yǒu èrshí kuài. | Li Ming: Here is twenty yuan.\n# total: 2',
+  );
+  await page.locator('.pi-row').nth(2).waitFor();
+  await page.getByRole('button', { name: /^Save · 2 paragraphs/ }).click();
+  await idle();
+  await page.locator('.passage-screen .gz-row').first().waitFor();
+  const gzRows = await page.locator('.passage-screen .gz-row').evaluateAll((rows) =>
+    rows.map((r) => [...r.querySelectorAll('.gz-box')].map((b) => (b.classList.contains('gz-indent') ? '▒' : b.textContent || '·')).join('')),
+  );
+  assert.deepEqual(gzRows, ['·······在商店········', '▒▒王方：你好！··········', '▒▒李明：这儿有二十块。······']);
+  assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 0, 'pinyin hidden at first');
+  await page.getByRole('button', { name: 'Show pinyin' }).click();
+  assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 1);
+  assert.deepEqual((await page.locator('.passage-screen .gz-row').nth(2).locator('.gz-py').allTextContents()).slice(5, 7), ['zhè', 'r']);
+  await page.screenshot({ path: shot('26-passage.png') });
+  await page.locator('.passage-screen .segmented button', { hasText: '15' }).click();
+  await page.waitForFunction(() => document.querySelector('.passage-screen .gz-row').querySelectorAll('.gz-box').length === 15);
+  assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 1, 'the pinyin stays shown');
+  assert.equal(await page.locator('.passage-screen .ps-sent-say').count(), 2);
+  await page.locator('.passage-screen .gz-box[data-ch="商"]').click();
+  await page.locator('.wd-sheet .wd-box[data-char="商"]').waitFor();
+  await page.waitForTimeout(500); // the sheet has slid in
+  await page.getByRole('button', { name: 'Close' }).last().click();
+  await page.waitForTimeout(500);
+  await page.locator('.passage-screen .segmented button', { hasText: '18' }).click();
+  await page.locator('.nav-back').first().click();
+  await idle();
+  assert.equal(await page.locator('.passages-screen .ps-row').count(), 1);
+
   await page.locator('.screen:not(.covered) .tabbar').getByText('Lists').click();
   await idle();
 

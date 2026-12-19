@@ -5,7 +5,7 @@
 // cache of this app is named "chinese-practice-1-<VERSION>", it is opened by name (never
 // caches.match(), which searches every app's caches), and on activate only caches that start
 // with "chinese-practice-1-" are deleted. Other apps' caches are never touched.
-const VERSION = 'b131974484';
+const VERSION = '674a16e0a4';
 const PRECACHE = [
   './',
   'css/app.css',
@@ -14,6 +14,7 @@ const PRECACHE = [
   'css/screens/lists.css',
   'css/screens/mode-cloze.css',
   'css/screens/mode-flashcard.css',
+  'css/screens/passages.css',
   'css/screens/practice.css',
   'css/screens/settings.css',
   'css/screens/today.css',
@@ -118,7 +119,13 @@ const PRECACHE = [
   'js/core/choose.js',
   'js/core/drill.js',
   'js/core/extract.js',
+  'js/core/gaozhi.js',
   'js/core/gaps.js',
+  'js/core/grid/extract.js',
+  'js/core/grid/layout.js',
+  'js/core/grid/parts-of-speech.js',
+  'js/core/grid/passage.js',
+  'js/core/grid/pinyin.js',
   'js/core/hsk.js',
   'js/core/listedit.js',
   'js/core/lists.js',
@@ -143,6 +150,9 @@ const PRECACHE = [
   'js/screens/index.js',
   'js/screens/list-detail.js',
   'js/screens/lists.js',
+  'js/screens/passage-import.js',
+  'js/screens/passage.js',
+  'js/screens/passages.js',
   'js/screens/practice/choose.js',
   'js/screens/practice/cloze.js',
   'js/screens/practice/match.js',
@@ -160,6 +170,7 @@ const PRECACHE = [
   'js/ui/drill.js',
   'js/ui/family.js',
   'js/ui/files.js',
+  'js/ui/gaozhi.js',
   'js/ui/glyph.js',
   'js/ui/icons.js',
   'js/ui/router.js',

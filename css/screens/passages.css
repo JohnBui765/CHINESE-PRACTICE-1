@@ -1,0 +1,267 @@
+/* Hanzi Drill: the Passages tab (a passage on 稿纸 composition paper, as on Hanzi Grid's PDF),
+   the passage page and the Add passage screen. */
+
+:root {
+  --gz-line: #c0392b;
+  --gz-indent: #fff3c4;
+  --gz-mark: #dce9f7;
+  --gz-pinyin: #1f4e8c;
+  --gz-paper: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --gz-line: #e5675a;
+    --gz-indent: rgba(255, 214, 10, 0.2);
+    --gz-mark: rgba(10, 132, 255, 0.26);
+    --gz-pinyin: #8ab4f8;
+    --gz-paper: #1c1c1e;
+  }
+}
+:root[data-theme='dark'] {
+  --gz-line: #e5675a;
+  --gz-indent: rgba(255, 214, 10, 0.2);
+  --gz-mark: rgba(10, 132, 255, 0.26);
+  --gz-pinyin: #8ab4f8;
+  --gz-paper: #1c1c1e;
+}
+
+/* ---------- the grid ---------- */
+
+/* The grid is a size container: 1cqw = 1% of its width, so a box is 100cqw / boxes per row. */
+.gz-wrap {
+  container-type: inline-size;
+  /* Room on the right for a mark drawn past the row's last box (。” at a row end). */
+  margin: 4px 14px 8px 0;
+}
+
+.gz {
+  --box: calc(100cqw / var(--cols));
+  color: var(--label);
+}
+
+.gz-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  /* The pinyin line above the boxes: 0.6 box, as on the PDF (6 mm over 10 mm boxes). */
+  grid-template-rows: calc(var(--box) * 0.6) var(--box);
+}
+
+.gz-py {
+  grid-row: 1;
+  align-self: end;
+  min-width: 0;
+  padding-bottom: calc(var(--box) * 0.06);
+  overflow: visible;
+  white-space: nowrap;
+  text-align: center;
+  font-size: calc(var(--box) * var(--k, 0.42));
+  line-height: 1;
+  color: var(--gz-pinyin);
+  visibility: hidden;
+}
+.gz-show-py .gz-py {
+  visibility: visible;
+}
+
+.gz-box {
+  grid-row: 2;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--gz-line);
+  border-bottom: 1px solid var(--gz-line);
+  border-right: 1px solid var(--gz-line);
+  border-radius: 0;
+  background: var(--gz-paper);
+  color: inherit;
+  font: inherit;
+  overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+}
+.gz-py + .gz-box {
+  border-left: 1px solid var(--gz-line);
+}
+.gz-indent {
+  background: var(--gz-indent);
+}
+.gz-mark {
+  background: var(--gz-mark);
+}
+
+.gz-ch {
+  font-size: calc(var(--box) * 0.8);
+  line-height: 1;
+  pointer-events: none;
+}
+button.gz-box {
+  cursor: pointer;
+}
+button.gz-box:active .gz-ch,
+button.gz-box.gz-tapped .gz-ch {
+  color: var(--accent);
+}
+
+/* A box that received the mark(s) of the next row: its character a little smaller and to the
+   left; each mark centred 0.2 box past the row's right edge (the second 0.4 box further). */
+.gz-joined .gz-ch {
+  font-size: calc(var(--box) * 0.72);
+  transform: translateX(calc(var(--box) * -0.08));
+}
+.gz-jm {
+  position: absolute;
+  top: calc(var(--box) * 0.1);
+  left: calc(100% - var(--box) * 0.2);
+  width: calc(var(--box) * 0.8);
+  font-size: calc(var(--box) * 0.8);
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+}
+.gz-jm2 {
+  left: calc(100% + var(--box) * 0.2);
+}
+
+/* ---------- the passage page ---------- */
+
+.ps-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 4px 0 6px;
+}
+.ps-controls .segmented {
+  flex: 0 1 200px;
+}
+.ps-cols-label {
+  font-size: 15px;
+  color: var(--label-2);
+}
+.ps-hint {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+
+.ps-sentences {
+  margin-top: 18px;
+  padding: 12px 14px 4px;
+  border-radius: 12px;
+  background: var(--card);
+}
+.ps-heading {
+  margin: 0 0 10px;
+}
+.ps-heading-zh {
+  font-size: 24px;
+}
+.ps-heading-py,
+.ps-sent-py {
+  color: var(--gz-pinyin);
+}
+.ps-heading-py {
+  display: block;
+  font-size: 15px;
+}
+.ps-heading-en,
+.ps-sent-en {
+  color: var(--label-2);
+}
+.ps-heading-en {
+  display: block;
+  font-size: 15px;
+}
+.ps-sent {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 26px 1fr auto;
+  column-gap: 4px;
+  padding: 8px 0;
+  border-top: 0.5px solid var(--separator);
+}
+.ps-sent.ps-new-para {
+  margin-top: 10px;
+}
+.ps-sent-n {
+  grid-row: 1 / span 3;
+  padding-top: 4px;
+  font-size: 13px;
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+.ps-sent-zh {
+  font-size: 22px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ps-sent-say {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+  align-self: start;
+}
+.ps-sent-py {
+  grid-column: 2;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.ps-sent-en {
+  grid-column: 2;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+/* ---------- the Add passage screen ---------- */
+
+.pi-list {
+  padding: 4px 16px;
+}
+
+.pi-row {
+  padding: 8px 0;
+  border-top: 0.5px solid var(--separator);
+}
+.pi-row:first-child {
+  border-top: 0;
+}
+.pi-row-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.pi-para {
+  flex: none;
+  min-width: 22px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.pi-zh {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.pi-py {
+  display: block;
+  margin-left: 30px;
+  font-size: 14px;
+  color: var(--gz-pinyin);
+}
+.pi-en {
+  display: block;
+  margin-left: 30px;
+  font-size: 14px;
+  color: var(--label-2);
+}
+.pi-warn,
+.pi-err {
+  display: block;
+  margin-left: 30px;
+  font-size: 13px;
+  color: var(--orange);
+}
+.pi-err {
+  color: var(--red);
+}
