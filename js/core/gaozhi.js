@@ -16,7 +16,7 @@ export const columnsOf = (value) => (PASSAGE_COLUMNS.includes(Number(value)) ? N
 
 export { readPassage };
 
-// Rows of boxes: [{ title, cells: [{ ch, kind, joined, pinyin, sentence }] }].
+// Rows of boxes: [{ title, cells: [{ ch, kind, joined, pinyin, sentence }], say, paragraph, ends }].
 //   kind: 'char', 'mark', 'indent' or 'empty' (Hanzi Grid's passageRows)
 //   joined: the marks drawn at the right edge of this box (a mark that may not start a row)
 //   pinyin: the box's syllable in lower case ('' for a mark, an empty box, or where the pinyin
@@ -31,9 +31,8 @@ export function gaozhiRows(passage, columns = DEFAULT_COLUMNS) {
     }
     return syllables.get(s);
   };
-  return passageRows(passage, columnsOf(columns)).map((row) => ({
-    title: row.title,
-    cells: row.cells.map((cell) => {
+  const rows = passageRows(passage, columnsOf(columns)).map((row) => {
+    const cells = row.cells.map((cell) => {
       const ref = cell.ref || null;
       const list = ref && cell.kind === 'char' ? syllablesOf(ref.s) : null;
       return {
@@ -43,8 +42,34 @@ export function gaozhiRows(passage, columns = DEFAULT_COLUMNS) {
         pinyin: list && list[ref.i] ? list[ref.i].toLowerCase() : '',
         sentence: ref ? ref.s : null,
       };
-    }),
-  }));
+    });
+    const said = cells.filter((c) => c.sentence !== null);
+    const first = said.length ? said[0].sentence : null;
+    return {
+      title: row.title,
+      cells,
+      // The sentence a tap on the row's empty boxes reads: the row's last one.
+      say: said.length ? said[said.length - 1].sentence : null,
+      // A row that starts a paragraph (its 2 indent boxes): the paragraph's number.
+      paragraph: cells[0] && cells[0].kind === 'indent' && first !== null && first >= 0 ? passage.sentences[first].paragraph : null,
+      ends: [], // the sentences whose last box is in this row (their English goes under it)
+    };
+  });
+  const last = new Map();
+  rows.forEach((row, r) => row.cells.forEach((c) => c.sentence !== null && last.set(c.sentence, r)));
+  for (const [sentence, r] of [...last].sort((a, b) => a[0] - b[0])) rows[r].ends.push(sentence);
+  return rows;
+}
+
+// The sentences of paragraph `number`, in order (their indexes).
+export function paragraphSentences(passage, number) {
+  return (passage.sentences || []).map((s, i) => (s.text && s.paragraph === number ? i : -1)).filter((i) => i >= 0);
+}
+
+// The text of sentence `index` (-1 = the title) and its English.
+export function sentenceOf(passage, index) {
+  const s = index === -1 ? passage.title : (passage.sentences || [])[index];
+  return s ? { text: s.text || '', meaning: s.meaning || '' } : { text: '', meaning: '' };
 }
 
 // Counts for the Passages tab: { boxes, characters, sentences, paragraphs }.

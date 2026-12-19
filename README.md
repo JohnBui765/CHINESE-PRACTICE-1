@@ -173,7 +173,10 @@ right edge of the row before). It is made for reading without leaving the page:
 - **Boxes**: 18 per row matches the 10 mm PDF, 15 the 12 mm one, 20 the 8.5 mm one. Held upright,
   an iPhone gives 18 boxes about 19 points each: turn the phone sideways for bigger boxes.
 
-Under the grid, each sentence has its pinyin, its English and a speaker.
+**Hear it inside the page:** tap a punctuation box (，。？) or the empty end of a row to hear that
+sentence; it glows while it is read. Tap the faint speaker at a paragraph's start to hear the
+whole paragraph, sentence by sentence. Tap anywhere to stop. **Translation** shows each
+sentence's English in a slim line under the row where it ends.
 
 The **…** menu: Edit passage, Save as .txt file (Hanzi Grid can open it), Delete passage.
 
@@ -219,7 +222,7 @@ it is opened online. Tap Update. Nothing you saved is lost.
       its page lists the families 王 and 见.
 - [ ] **Passages** tab → **+** → paste a Hanzi Grid passage reply → Save: the rows break where
       they break on Hanzi Grid's PDF (18 boxes). Tap a character: the pop-up writes it. Hold one:
-      its page opens. Try **Compare** and **Pinyin**. Tap a sentence's speaker.
+      its page opens. Try **Compare**, **Pinyin** and **Translation**. Tap a 。 box and a paragraph's speaker.
 - [ ] Settings → **Test voice**: you hear 你好！我想喝水。 Pick a downloaded voice under **Voice** if you
       have one.
 - [ ] Settings → **Export backup** → Save to Files.

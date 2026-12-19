@@ -541,7 +541,16 @@ try {
   await page.locator('.passage-screen .segmented button', { hasText: '15' }).click();
   await page.waitForFunction((sel) => document.querySelector('.passage-screen .gz-row').querySelectorAll(sel).length === 15, KAI);
   assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 1, 'the pinyin stays shown');
-  assert.equal(await page.locator('.passage-screen .ps-sent-say').count(), 2);
+  // Sound and translation: a tap on the 。 box reads its sentence (no pop-up); the indent holds a
+  // speaker; Translation shows each sentence's English under the row where it ends.
+  await page.locator(`.passage-screen ${KAI}.gz-mark[data-say="1"]`).last().click();
+  assert.equal(await page.locator('.passage-screen .gz-pop:not([hidden])').count(), 0, 'a punctuation box reads, it does not pop up');
+  assert.equal(await page.locator('.passage-screen .gz-spk').count(), 2, 'a speaker in each paragraph');
+  assert.equal(await page.locator('.passage-screen .gz-tr').first().isVisible(), false);
+  await page.locator('.passage-screen .ps-chip', { hasText: 'Translation' }).click();
+  assert.deepEqual(await page.locator('.passage-screen .gz-tr').allTextContents(), ['At the shop', 'Wang Fang: Hello!', 'Li Ming: Here is twenty yuan.']);
+  await page.screenshot({ path: shot('29-passage-translation.png') });
+  await page.locator('.passage-screen .ps-chip', { hasText: 'Translation' }).click();
   await page.locator('.passage-screen .segmented button', { hasText: '18' }).click();
   await page.locator('.nav-back').first().click();
   await idle();

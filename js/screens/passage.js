@@ -8,7 +8,10 @@
 //   - Compare: each row in KaiTi with the same row in the device's print typeface under it, box
 //     for box, without pinyin, to learn both shapes.
 //   - Boxes per row: 15, 18 or 20, as on Hanzi Grid's 12, 10 and 8.5 mm PDFs.
-// Under the grid: every sentence with its pinyin, its English and a speaker (the PDF's answer key).
+//   - Sound inside the 稿纸: a tap on a punctuation box or on a row's empty boxes reads that
+//     sentence; the speaker in a paragraph's indent reads the paragraph, sentence by sentence.
+//     The sentence being read glows; a tap anywhere stops it.
+//   - Translation: each sentence's English under the row where it ends.
 // params: { passageId }
 import { h } from '../ui/dom.js';
 import { screen, segmented, chip, emptyState, actionSheet, confirm, toast } from '../ui/components.js';
@@ -17,18 +20,12 @@ import { saveFile } from '../ui/files.js';
 import { showWord } from '../ui/word.js';
 import { entryForChar } from '../ui/family.js';
 import { gaozhiGrid, boxGestures, strokePopup, STROKE_SPEEDS } from '../ui/gaozhi.js';
-import { speak } from '../ui/speech.js';
-import { sayButton } from './practice/recall.js';
+import { speak, stop as stopSpeech } from '../ui/speech.js';
 import * as store from '../data/store.js';
-import { readPassage, gaozhiRows, columnsOf, PASSAGE_COLUMNS } from '../core/gaozhi.js';
+import { readPassage, gaozhiRows, columnsOf, paragraphSentences, sentenceOf, PASSAGE_COLUMNS } from '../core/gaozhi.js';
 import { toPassageText } from '../core/grid/passage.js';
 import { safeFileName } from '../core/extract.js';
 import { debounce } from '../core/util.js';
-
-function say(text) {
-  const s = store.settings();
-  speak(text, { rate: s.speechRate, voiceURI: s.voiceURI });
-}
 
 // The tapped character's page. A second tap while it loads does nothing (showWord ignores it).
 async function openChar(ch) {
@@ -42,37 +39,6 @@ async function leave(tries = 8) {
   if (tries > 0) setTimeout(() => leave(tries - 1), 120);
 }
 
-// The sentence list: a heading (the title, its pinyin and English), then each sentence.
-function sentenceList(passage) {
-  const t = passage.title;
-  const heading = t
-    ? h(
-        'div',
-        { class: 'ps-heading' },
-        h('span', { class: 'ps-heading-zh kai', lang: 'zh' }, t.text),
-        t.pinyin ? h('span', { class: 'ps-heading-py', lang: 'zh-Latn' }, t.pinyin) : null,
-        t.meaning ? h('span', { class: 'ps-heading-en' }, t.meaning) : null,
-      )
-    : h('div', { class: 'ps-heading' }, h('span', { class: 'ps-heading-zh kai', lang: 'zh' }, '句子'), h('span', { class: 'ps-heading-py', lang: 'zh-Latn' }, 'jùzi · Sentences'));
-  let last = null;
-  const rows = passage.sentences
-    .filter((s) => s.text)
-    .map((s, i) => {
-      const newPara = last !== null && s.paragraph !== last;
-      last = s.paragraph;
-      return h(
-        'div',
-        { class: ['ps-sent', newPara && 'ps-new-para'] },
-        h('span', { class: 'ps-sent-n' }, `${i + 1}.`),
-        h('span', { class: 'ps-sent-zh kai', lang: 'zh' }, s.text),
-        sayButton(s.text, say, { className: 'ps-sent-say' }),
-        s.pinyin ? h('span', { class: 'ps-sent-py', lang: 'zh-Latn' }, s.pinyin) : null,
-        s.meaning ? h('span', { class: 'ps-sent-en' }, s.meaning) : null,
-      );
-    });
-  return h('div', { class: 'ps-sentences' }, heading, rows);
-}
-
 export default async function create(params, ctx = {}) {
   let record = await store.getPassage(params.passageId);
   if (!record) {
@@ -82,12 +48,14 @@ export default async function create(params, ctx = {}) {
 
   let showPinyin = false;
   let compare = false;
+  let translation = false;
   let passage = readPassage(record.rawText, record.name);
   let grid = null;
 
   const speedOf = () => (STROKE_SPEEDS[store.settings().passageSpeed] ? store.settings().passageSpeed : 'normal');
   const pinyinChip = chip({ label: 'Pinyin', className: 'ps-chip', onTap: () => togglePinyin() });
   const compareChip = chip({ label: 'Compare', className: 'ps-chip', onTap: () => toggleCompare() });
+  const translationChip = chip({ label: 'Translation', className: 'ps-chip', onTap: () => toggleTranslation() });
   const cols = segmented({
     options: PASSAGE_COLUMNS.map((n) => ({ value: n, label: String(n) })),
     value: columnsOf(store.settings().passageColumns),
@@ -108,7 +76,6 @@ export default async function create(params, ctx = {}) {
     },
   });
   const gridHost = h('div', { class: 'gz-wrap' });
-  const listHost = h('div');
 
   const s = screen({
     title: record.name || 'Passage',
@@ -120,13 +87,12 @@ export default async function create(params, ctx = {}) {
       h(
         'div',
         { class: 'ps-controls' },
-        h('div', { class: 'ps-chips' }, pinyinChip, compareChip),
+        h('div', { class: 'ps-chips' }, pinyinChip, compareChip, translationChip),
         h('div', { class: 'ps-control' }, h('span', { class: 'ps-control-label' }, 'Boxes'), cols),
       ),
       h('div', { class: 'ps-controls' }, h('div', { class: 'ps-control ps-speed' }, h('span', { class: 'ps-control-label' }, 'Strokes'), speed)),
-      h('p', { class: 'ps-hint' }, 'Tap a character to see it written. Hold it for its meaning and practice.'),
+      h('p', { class: 'ps-hint' }, 'Tap a character to see it written; hold it for its meaning. Tap a punctuation box or the end of a row to hear the sentence, the speaker at a paragraph’s start to hear the paragraph.'),
       gridHost,
-      listHost,
     ],
   });
 
@@ -140,9 +106,11 @@ export default async function create(params, ctx = {}) {
       openChar(box.dataset.ch);
     },
   });
-  // A tap outside the pop-up and the characters closes it; so does scrolling the page.
+  // A tap outside the pop-up and the characters closes it; so does scrolling the page. A tap
+  // anywhere that is not itself a sound box stops the reading.
   const onDown = (e) => {
     if (popup.isOpen() && !popup.el.contains(e.target) && !e.target.closest('[data-ch]')) popup.hide();
+    if (reading.active && !e.target.closest('[data-say], [data-para]')) reading.stop();
   };
   s.el.addEventListener('pointerdown', onDown, true);
   let scrollFrom = 0;
@@ -152,6 +120,64 @@ export default async function create(params, ctx = {}) {
   };
   s.scroll.addEventListener('scroll', onScroll, { passive: true });
 
+  /* ---------- the sound inside the 稿纸 ---------- */
+
+  // Reads sentences one after the other (each speak() starts when the one before has ended);
+  // the boxes of the sentence being read glow. stop() ends it. A newer read makes an older
+  // one's late "ended" do nothing.
+  const reading = {
+    run: 0,
+    active: false,
+    para: null,
+    glow(index) {
+      for (const el of gridHost.querySelectorAll('.gz-speaking')) el.classList.remove('gz-speaking');
+      for (const el of gridHost.querySelectorAll('.gz-reading')) el.classList.remove('gz-reading');
+      if (index === null) return;
+      for (const el of gridHost.querySelectorAll(`[data-s="${index}"]`)) el.classList.add('gz-speaking');
+      if (this.para !== null) for (const el of gridHost.querySelectorAll(`[data-para="${this.para}"]`)) el.classList.add('gz-reading');
+    },
+    start(indexes, para = null) {
+      const id = ++this.run;
+      const set = store.settings();
+      this.active = true;
+      this.para = para;
+      const step = (k) => {
+        if (id !== this.run) return;
+        if (k >= indexes.length) return this.stop(false);
+        const index = indexes[k];
+        this.glow(index);
+        const spoken = speak(sentenceOf(passage, index).text, { rate: set.speechRate, voiceURI: set.voiceURI, onEnd: () => step(k + 1) });
+        if (!spoken) setTimeout(() => step(k + 1), 0);
+      };
+      step(0); // the first speak() runs inside the tap, as iOS wants
+    },
+    stop(silence = true) {
+      this.run++;
+      this.active = false;
+      this.para = null;
+      this.glow(null);
+      if (silence) stopSpeech();
+    },
+  };
+
+  // A tap on a punctuation box or on a row's empty boxes: that sentence (again: stop). A tap on a
+  // paragraph's indent: the paragraph (again: stop).
+  const onSound = (e) => {
+    const target = e.target.closest('[data-say], [data-para]');
+    if (!target || !gridHost.contains(target)) return;
+    popup.hide();
+    if (target.dataset.para !== undefined) {
+      const para = Number(target.dataset.para);
+      if (reading.active && reading.para === para) return reading.stop();
+      reading.start(paragraphSentences(passage, para), para);
+    } else {
+      const index = Number(target.dataset.say);
+      if (reading.active && reading.para === null && target.classList.contains('gz-speaking')) return reading.stop();
+      reading.start([index]);
+    }
+  };
+  gridHost.addEventListener('click', onSound);
+
   /* ---------- the view controls ---------- */
 
   function setChips() {
@@ -160,6 +186,14 @@ export default async function create(params, ctx = {}) {
     pinyinChip.setAttribute('aria-pressed', String(showPinyin && !compare));
     compareChip.classList.toggle('selected', compare);
     compareChip.setAttribute('aria-pressed', String(compare));
+    translationChip.classList.toggle('selected', translation);
+    translationChip.setAttribute('aria-pressed', String(translation));
+  }
+
+  function toggleTranslation() {
+    translation = !translation;
+    if (grid) grid.setTranslation(translation);
+    setChips();
   }
 
   function togglePinyin() {
@@ -180,9 +214,9 @@ export default async function create(params, ctx = {}) {
     const columns = columnsOf(store.settings().passageColumns);
     cols.setValue(columns);
     speed.setValue(speedOf());
-    grid = gaozhiGrid(gaozhiRows(passage, columns), { columns, showPinyin, compare });
+    if (reading.active) reading.stop();
+    grid = gaozhiGrid(gaozhiRows(passage, columns), { columns, showPinyin, compare, translation, englishOf: (i) => sentenceOf(passage, i).meaning });
     gridHost.replaceChildren(grid.el);
-    listHost.replaceChildren(sentenceList(passage));
     setChips();
   }
 
@@ -234,9 +268,14 @@ export default async function create(params, ctx = {}) {
   return {
     el: s.el,
     title: record.name || 'Passage',
-    onHide: () => popup.hide(),
+    onHide: () => {
+      popup.hide();
+      if (reading.active) reading.stop();
+    },
     onDestroy: () => {
       popup.hide();
+      if (reading.active) reading.stop();
+      gridHost.removeEventListener('click', onSound);
       offGestures();
       s.el.removeEventListener('pointerdown', onDown, true);
       unsubscribe();

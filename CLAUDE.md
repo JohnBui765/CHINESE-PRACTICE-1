@@ -386,6 +386,9 @@ the sentence list with pinyin, English and a speaker under the grid. Redesigned 
 reading without interruptions ("smooth and fluid"): a tap pops up a large box over the page that
 writes the character (a speed bar: Slow, Normal, Fast); a long press opens the word page
 (meaning, Write it); **Compare** shows each KaiTi row with the print row under it, without pinyin.
+v5 put the sound inside the 稿纸 and dropped the sentence list under the grid: a tap on a
+punctuation box or on a row's empty boxes reads the sentence, a faint speaker in each paragraph's
+indent reads the paragraph, and **Translation** shows the English under the rows.
 
 - **Reading and line rules:** Hanzi Grid's own (`js/core/grid/passage.js`: `readPassage`,
   `passageRows`, `alignPinyin`, `passageChecks`; spec in Hanzi Grid's `docs/passage-tab.md`).
@@ -419,6 +422,20 @@ writes the character (a speed bar: Slow, Normal, Fast); a long press opens the w
   stroke files (about 7 MB) and keep hundreds of SVG glyphs, which an iPhone XS would feel while
   scrolling; UKai and the stroke data come from the same Arphic KaiTi, so the shapes agree. The
   large pop-up is where the stroke drawing shows.
+- **Sound and translation** (v5). `gaozhiRows` gives each row `say` (its last sentence; the
+  title row -1), `paragraph` (for a row that starts with the 2 indent boxes) and `ends` (the
+  sentences whose last box is in it). In the grid: every box of a sentence carries `data-s`; a
+  punctuation box (not a character box with a squeezed mark: that one keeps the pop-up) and the
+  empty boxes of a row carry `data-say` (a tap reads that sentence; so a row like 杯 alone, with no
+  mark, is heard from its empty boxes); the indent boxes carry `data-para`, the first one a faint
+  speaker (`.gz-spk`, an inline SVG). The screen's `reading` reads sentences one after the other
+  with `speak()` (the next starts from the last one's `onEnd`; the first inside the tap, for
+  iOS; a run number drops a cancelled one's late end), at the Settings voice and speed; the
+  sentence being read glows (`.gz-speaking`: an inset wash, `--gz-glow`), the indent's speaker
+  turns accent. The same box again, or a tap anywhere that is not a sound box, stops it.
+  Translation (`gz-show-tr`): a `.gz-tr` line after a row holds the English of its `ends`
+  (`sentenceOf`). The glow is per sentence: Safari does not report reliably which Chinese
+  character is being spoken.
 - **Gestures** (`boxGestures` in `js/ui/gaozhi.js`, on the grid's host): a tap is the browser's
   own `click` (never sent after a scroll); a long press is `HOLD_MS` (450 ms) from `pointerdown`
   without moving more than 10 px (`pointermove`, `pointerup`, `pointercancel` stop it); the
@@ -446,13 +463,14 @@ writes the character (a speed bar: Slow, Normal, Fast); a long press opens the w
 - **Screens:** tab `passages` (every passage, newest first; + and the empty state open
   `passage-import`); `passage-import` (modal: Paste, Open file…, the text, the name from the `#`
   line, Hanzi Grid's notices and check list, Save · counts; a draft kept 24 h under
-  `chinese-practice-1.passage.draft.<id|new>`); `passage` (`{ passageId }`: the chips Pinyin and
-  Compare, Boxes (setting `passageColumns`), Strokes (setting `passageSpeed`), the grid, the
-  sentence list; a long press runs `entryForChar` and `showWord`; … menu: Edit passage, Save as .txt file (`toPassageText`, which
+  `chinese-practice-1.passage.draft.<id|new>`); `passage` (`{ passageId }`: the chips Pinyin,
+  Compare and Translation, Boxes (setting `passageColumns`), Strokes (setting `passageSpeed`),
+  the grid; a long press runs `entryForChar` and `showWord`; … menu: Edit passage, Save as .txt file (`toPassageText`, which
   Hanzi Grid reads), Delete passage).
 - **Not built:** Hanzi Grid's prompts here (the owner uses Hanzi Grid's), a PDF, practising a
-  passage. Not verified on the owner's iPhone: the layout at 19-point boxes, tap and long press
-  with a finger, the pop-up's animation, PingFang in Compare, the speech.
+  passage, a read-along Play for the whole passage (offered, kept for later). Not verified on the
+  owner's iPhone: the layout at 19-point boxes, tap and long press with a finger, the pop-up's
+  animation, PingFang in Compare, the speech and its glow, chained sentences on iOS.
 
 ## Hosting and offline
 
@@ -617,7 +635,8 @@ tab (side forms drawn) → the 见 family (视 现 觉; 现 blue, its 4 strokes 
 search (water: 氵; 请: 讠 青) → 言字旁's family → Passages (paste a dialogue, Save, the rows of the
 18-box PDF, Pinyin with 这儿 zhè r, a tap pops up 商 being written, a tap on 李 moves it, a tap
 elsewhere closes it, a long press opens 商's word page, Compare with 18 print boxes and no pinyin,
-15 boxes per row) → manifest id →
+15 boxes per row, a tap on 。 reads without a pop-up, a speaker in each paragraph, Translation
+under the rows) → manifest id →
 service worker cache prefix → other apps' caches untouched → offline reload with the KaiTi font.
 Strokes are drawn with the mouse along the data's medians (`drawChar`: it reads the writer's SVG
 transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/output/`.

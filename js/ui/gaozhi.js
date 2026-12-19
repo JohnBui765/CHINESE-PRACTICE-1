@@ -21,23 +21,33 @@ export function pinyinScale(syllable) {
 
 // rows: from gaozhiRows() (js/core/gaozhi.js). Each row is one CSS grid with three lines: the
 // pinyin, the boxes in KaiTi, and the same boxes in the device's print typeface (shown only in
-// Compare mode, where the pinyin line is hidden). A character's box carries data-ch.
-// Returns { el, setPinyin(show), setCompare(on) }.
-export function gaozhiGrid(rows, { columns, showPinyin = false, compare = false } = {}) {
-  const el = h(
-    'div',
-    { class: ['gz', showPinyin && 'gz-show-py', compare && 'gz-compare'], style: { '--cols': String(columns) }, lang: 'zh-CN' },
-    rows.map((row) =>
+// Compare mode, where the pinyin line is hidden). A character's box carries data-ch (a tap shows
+// its strokes); every box of a sentence data-s (it glows while the sentence is read); a
+// punctuation box and the empty boxes of a row data-say (a tap reads that sentence); the indent
+// boxes of a paragraph data-para (a tap reads the paragraph; the first holds a faint speaker).
+// englishOf(sentence): the English shown under the row where the sentence ends (Translation).
+// Returns { el, setPinyin(show), setCompare(on), setTranslation(on) }.
+export function gaozhiGrid(rows, { columns, showPinyin = false, compare = false, translation = false, englishOf = () => '' } = {}) {
+  const parts = [];
+  for (const row of rows) {
+    parts.push(
       h(
         'div',
         { class: ['gz-row', row.title && 'gz-title'] },
         row.cells.map((cell) =>
           h('span', { class: 'gz-py', lang: 'zh-Latn', style: cell.pinyin ? { '--k': String(pinyinScale(cell.pinyin)) } : null }, cell.pinyin),
         ),
-        row.cells.map((cell) => box(cell, 'kai')),
-        row.cells.map((cell) => box(cell, 'sys')),
+        row.cells.map((cell, i) => box(cell, 'kai', row, i)),
+        row.cells.map((cell, i) => box(cell, 'sys', row, i)),
       ),
-    ),
+    );
+    const english = row.ends.map((s) => englishOf(s)).filter(Boolean);
+    if (english.length) parts.push(h('div', { class: 'gz-tr', lang: 'en' }, english.map((t) => h('span', null, t))));
+  }
+  const el = h(
+    'div',
+    { class: ['gz', showPinyin && 'gz-show-py', compare && 'gz-compare', translation && 'gz-show-tr'], style: { '--cols': String(columns) }, lang: 'zh-CN' },
+    parts,
   );
   return {
     el,
@@ -47,20 +57,35 @@ export function gaozhiGrid(rows, { columns, showPinyin = false, compare = false 
     setCompare(on) {
       el.classList.toggle('gz-compare', !!on);
     },
+    setTranslation(on) {
+      el.classList.toggle('gz-show-tr', !!on);
+    },
   };
 }
 
+// The speaker drawn faintly in a paragraph's first indent box.
+const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
 // font: 'kai' (the handwriting row) or 'sys' (the print row of Compare mode).
-function box(cell, font) {
+function box(cell, font, row, i) {
   const line = font === 'kai' ? 'gz-box' : 'gz-box gz-print';
   const classes = [line, `gz-${cell.kind}`, cell.joined.length && 'gz-joined'];
   const markFont = font === 'kai' ? 'print' : 'sys';
-  const marks = cell.joined.map((mark, i) => h('span', { class: ['gz-jm', markFont, i && 'gz-jm2'], 'aria-hidden': 'true' }, mark));
+  const marks = cell.joined.map((mark, k) => h('span', { class: ['gz-jm', markFont, k && 'gz-jm2'], 'aria-hidden': 'true' }, mark));
+  const s = cell.sentence;
   if (cell.kind === 'char') {
-    return h('span', { class: classes, role: 'button', 'aria-label': cell.ch, dataset: { ch: cell.ch } }, h('span', { class: ['gz-ch', font] }, cell.ch), marks);
+    return h('span', { class: classes, role: 'button', 'aria-label': cell.ch, dataset: { ch: cell.ch, s } }, h('span', { class: ['gz-ch', font] }, cell.ch), marks);
   }
   if (cell.kind === 'mark') {
-    return h('span', { class: classes }, h('span', { class: ['gz-ch', markFont] }, cell.ch), marks);
+    return h('span', { class: classes, role: 'button', 'aria-label': 'Hear the sentence', dataset: { s, say: s } }, h('span', { class: ['gz-ch', markFont] }, cell.ch), marks);
+  }
+  if (cell.kind === 'indent' && row.paragraph !== null) {
+    const el = h('span', { class: classes, role: 'button', 'aria-label': 'Hear the paragraph', dataset: { para: row.paragraph } });
+    if (i === 0 && font === 'kai') el.insertAdjacentHTML('beforeend', `<span class="gz-spk">${SPEAKER}</span>`);
+    return el;
+  }
+  if (cell.kind === 'empty' && row.say !== null) {
+    return h('span', { class: classes, dataset: { say: row.say } });
   }
   return h('span', { class: classes });
 }

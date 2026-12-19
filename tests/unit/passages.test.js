@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { readPassage, gaozhiRows, columnsOf, passageCounts, countsLabel, checksFor, canSave, DEFAULT_COLUMNS } from '../../js/core/gaozhi.js';
+import { readPassage, gaozhiRows, columnsOf, passageCounts, countsLabel, checksFor, canSave, paragraphSentences, sentenceOf, DEFAULT_COLUMNS } from '../../js/core/gaozhi.js';
 import { toPassageText } from '../../js/core/grid/passage.js';
 import { pinyinScale, popupPlace, popupSize, boxGestures, STROKE_SPEEDS, HOLD_MS } from '../../js/ui/gaozhi.js';
 import * as store from '../../js/data/store.js';
@@ -77,6 +77,25 @@ test('each box gets its syllable in lower case; marks get none; 儿 of an r-endi
   assert.equal(rows[0].cells.find((c) => c.ch === '在').sentence, -1);
   assert.equal(rows[2].cells.find((c) => c.ch === '李').sentence, 2);
   assert.equal(rows[2].cells[17].sentence, null);
+});
+
+test('sound and translation: what each row reads, where each paragraph starts, where each sentence ends', () => {
+  const p = readPassage(`${DIALOGUE.replace('# total: 4', '')}4 | 杯 | bēi | cup\n# total: 5`, 'x');
+  const rows = gaozhiRows(p, 18);
+  // The empty boxes of a row read its last sentence (the title row: the title; 杯 alone: 杯).
+  assert.deepEqual(rows.map((r) => r.say), [-1, 1, 2, 3, 3, 4]);
+  // The rows that open a paragraph carry its number (its indent boxes read it).
+  assert.deepEqual(rows.map((r) => r.paragraph), [null, 1, 2, 3, null, 4]);
+  // A sentence's English goes under the row where its last box is (吗？” runs on to row 5).
+  assert.deepEqual(rows.map((r) => r.ends), [[-1], [0, 1], [2], [], [3], [4]]);
+  assert.deepEqual(paragraphSentences(p, 1), [0, 1]);
+  assert.deepEqual(paragraphSentences(p, 9), []);
+  assert.deepEqual(sentenceOf(p, -1), { text: '在商店', meaning: 'At the shop' });
+  assert.deepEqual(sentenceOf(p, 4), { text: '杯', meaning: 'cup' });
+  assert.deepEqual(sentenceOf(p, 99), { text: '', meaning: '' });
+  // Without a title: no title row, nothing reads -1.
+  const plain = gaozhiRows(readPassage('王方：你好！\n李明：二十块。', 'x'), 18);
+  assert.deepEqual(plain.map((r) => [r.say, r.paragraph]), [[0, 1], [1, 2]]);
 });
 
 test('pinyin that does not fit leaves the boxes blank, never shifted', () => {
@@ -231,6 +250,9 @@ test("the grid's CSS: the print boxes are hidden outside Compare and every box k
   assert.equal(cssValue(css, 'grid-row', print, ['gz', 'gz-compare', 'gz-row']), '3');
   assert.equal(cssValue(css, 'grid-row', kai, ['gz', 'gz-compare', 'gz-row']), '2');
   assert.equal(cssValue(css, 'display', ['gz-py'], ['gz', 'gz-compare', 'gz-row']), 'none');
+  // Translation: the English lines hidden until it is on.
+  assert.equal(cssValue(css, 'display', ['gz-tr'], ['gz']), 'none');
+  assert.equal(cssValue(css, 'display', ['gz-tr'], ['gz', 'gz-show-tr']), 'flex');
   // The grid has exactly the columns of the row, so no box can make an extra one.
   assert.equal(cssValue(css, 'grid-template-columns', ['gz-row'], ['gz']), 'repeat(var(--cols), 1fr)');
 });
