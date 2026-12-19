@@ -426,7 +426,8 @@ writes the character (a speed bar: Slow, Normal, Fast); a long press opens the w
   send no click. `contextmenu` is cancelled; the grid has `user-select: none`,
   `-webkit-touch-callout: none`, `touch-action: manipulation`. A character's box carries
   `data-ch` (both rows in Compare); marks and empty boxes do nothing.
-- **The pop-up** (`strokePopup`): a 田字格 of `popupSize` (half the screen width, 140–220 px),
+- **The pop-up** (`strokePopup`): a 田字格 of `popupSize` (about 4½ boxes, 120–220 px, so it stays
+  in proportion to the passage; v3 used half the screen, which looked too big on a computer),
   placed inside the screen by `popupPlace`: centred over the tapped box and above it, below it
   when there is no room, never past the edges. It is drawn as on the Families tab: the
   character from its stroke data by `familyGlyph` (`js/ui/glyph.js`, all strokes black, the

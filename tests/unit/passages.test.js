@@ -133,9 +133,11 @@ test('long syllables get a smaller font so they fit over their box', () => {
 
 test('the stroke pop-up: above the tapped box, below it when there is no room, never past the edges', () => {
   const area = { left: 0, right: 375, top: 100, bottom: 800 };
-  assert.equal(popupSize(375), 188);
-  assert.equal(popupSize(1200), 220);
-  assert.equal(popupSize(200), 140);
+  // About 4½ boxes: 19 px boxes (18 a row on an iPhone) → the 120 px minimum; 40 px → 180 px;
+  // 60 px boxes on a computer → the 220 px maximum.
+  assert.equal(popupSize(19), 120);
+  assert.equal(popupSize(40), 180);
+  assert.equal(popupSize(60), 220);
   // A box in the middle of the screen: centred above it.
   assert.deepEqual(popupPlace({ left: 180, right: 200, top: 500, bottom: 520, width: 20, height: 20 }, area, 188), { left: 96, top: 302, below: false });
   // Near the top: below it.

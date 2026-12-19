@@ -138,9 +138,10 @@ export const STROKE_SPEEDS = {
   fast: { speed: 2 },
 };
 
-// The pop-up's size in px for a screen `width` px wide.
-export function popupSize(width) {
-  return Math.round(Math.max(140, Math.min(220, width * 0.5)));
+// The pop-up's size in px, in proportion to the passage: about 4½ boxes of `boxWidth` px, at
+// least 120 px (small boxes on a phone) and at most 220 px (big boxes on a computer).
+export function popupSize(boxWidth) {
+  return Math.round(Math.max(120, Math.min(220, boxWidth * 4.5)));
 }
 
 // Where the pop-up goes, given the tapped box and the visible area (rects relative to the
@@ -185,7 +186,7 @@ export function strokePopup(host, scroller, { speedOf }) {
     const hostRect = host.getBoundingClientRect();
     const scrollRect = scroller.getBoundingClientRect();
     const r = boxEl.getBoundingClientRect();
-    const size = popupSize(hostRect.width);
+    const size = popupSize(r.width);
     const rel = (x) => ({ left: x.left - hostRect.left, right: x.right - hostRect.left, top: x.top - hostRect.top, bottom: x.bottom - hostRect.top, width: x.width, height: x.height });
     const place = popupPlace(rel(r), rel(scrollRect), size);
     Object.assign(el.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${size}px`, height: `${size}px` });
