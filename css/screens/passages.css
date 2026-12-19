@@ -37,13 +37,52 @@
 .gz {
   --box: calc(100cqw / var(--cols));
   color: var(--label);
+  /* A long press opens the word page: no text selection, copy menu or zoom on the boxes. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+/* The device's own Chinese print typeface (PingFang on iPhone, Microsoft YaHei on Windows):
+   nothing to download. */
+.sys {
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Hanzi Print', sans-serif;
+  font-weight: 400;
 }
 
 .gz-row {
   display: grid;
   grid-template-columns: repeat(var(--cols), 1fr);
   /* The pinyin line above the boxes: 0.6 box, as on the PDF (6 mm over 10 mm boxes). */
-  grid-template-rows: calc(var(--box) * 0.6) var(--box);
+  grid-template-rows: calc(var(--box) * 0.6) var(--box) 0;
+}
+
+/* Compare: the KaiTi row with the print row right under it, box for box; no pinyin line. A
+   little air between the pairs keeps them apart. */
+.gz-print {
+  display: none;
+}
+.gz-compare .gz-row {
+  grid-template-rows: 0 var(--box) var(--box);
+  margin-bottom: calc(var(--box) * 0.35);
+}
+.gz-compare .gz-py {
+  display: none;
+}
+.gz-compare .gz-print {
+  display: flex;
+  grid-row: 3;
+  border-top: 0;
+}
+.gz-compare .gz-box:not(.gz-print) {
+  border-bottom-style: dashed;
+}
+.gz-print .gz-ch.sys {
+  font-size: calc(var(--box) * 0.7);
+}
+.gz-print.gz-joined .gz-ch.sys {
+  font-size: calc(var(--box) * 0.64);
 }
 
 .gz-py {
@@ -83,7 +122,8 @@
   overflow: visible;
   -webkit-tap-highlight-color: transparent;
 }
-.gz-py + .gz-box {
+.gz-py + .gz-box,
+.gz-box:not(.gz-print) + .gz-print {
   border-left: 1px solid var(--gz-line);
 }
 .gz-indent {
@@ -98,11 +138,10 @@
   line-height: 1;
   pointer-events: none;
 }
-button.gz-box {
+[data-ch] {
   cursor: pointer;
 }
-button.gz-box:active .gz-ch,
-button.gz-box.gz-tapped .gz-ch {
+.gz-box.gz-tapped .gz-ch {
   color: var(--accent);
 }
 
@@ -126,19 +165,92 @@ button.gz-box.gz-tapped .gz-ch {
   left: calc(100% + var(--box) * 0.2);
 }
 
+/* ---------- the stroke pop-up ---------- */
+
+.gz-pop {
+  position: absolute;
+  z-index: 25;
+  padding: 0;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.22), 0 0 0 0.5px var(--separator);
+  animation: gz-pop-in 160ms var(--ease-out, ease-out);
+  transform-origin: 50% 100%;
+}
+.gz-pop.below {
+  transform-origin: 50% 0;
+}
+.gz-pop[hidden] {
+  display: none;
+}
+@keyframes gz-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gz-pop {
+    animation: none;
+  }
+}
+.gz-pop-box {
+  border-radius: 18px;
+  overflow: hidden;
+}
+.gz-pop-still {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gz-pop-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--label-2);
+}
+
 /* ---------- the passage page ---------- */
 
 .ps-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 12px;
-  margin: 4px 0 6px;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 4px 0 8px;
 }
-.ps-controls .segmented {
-  flex: 0 1 200px;
+.ps-chips {
+  display: flex;
+  gap: 8px;
 }
-.ps-cols-label {
+.ps-chip {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.ps-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ps-speed {
+  flex: 1;
+}
+.ps-control .segmented {
+  width: 132px;
+}
+.ps-speed .segmented {
+  flex: 1;
+  width: auto;
+  max-width: 300px;
+}
+.ps-control-label {
   font-size: 15px;
   color: var(--label-2);
 }

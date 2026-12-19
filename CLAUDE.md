@@ -381,9 +381,11 @@ Asked for on 2026-12-19. The owner gets a passage from an AI with Hanzi Grid's p
 (write a passage at an HSK level; copy a textbook text, dialogues as one paragraph per turn:
 王方：…). Easy ones they read on Hanzi Grid's PDF; others they paste here to see the whole text and
 tap a character for its stroke order. The owner's picks: a fifth tab; rows like the PDF (18
-boxes, 15 and 20 as choices) rather than fitting the screen; the pinyin hidden until Show pinyin;
-a tap opens the existing word page (a large box) rather than drawing in the small box; the
-sentence list with pinyin, English and a speaker under the grid.
+boxes, 15 and 20 as choices) rather than fitting the screen; the pinyin hidden until Pinyin is on;
+the sentence list with pinyin, English and a speaker under the grid. Redesigned the same day for
+reading without interruptions ("smooth and fluid"): a tap pops up a large box over the page that
+writes the character (a speed bar: Slow, Normal, Fast); a long press opens the word page
+(meaning, Write it); **Compare** shows each KaiTi row with the print row under it, without pinyin.
 
 - **Reading and line rules:** Hanzi Grid's own (`js/core/grid/passage.js`: `readPassage`,
   `passageRows`, `alignPinyin`, `passageChecks`; spec in Hanzi Grid's `docs/passage-tab.md`).
@@ -407,16 +409,35 @@ sentence list with pinyin, English and a speaker under the grid.
   each joined mark centred 0.2 box past the row's right edge (the second 0.4 box further).
   Pinyin text is `--k` × box (0.42, smaller for long syllables, `pinyinScale`); it stays in place
   but hidden until Show pinyin.
+- **Gestures** (`boxGestures` in `js/ui/gaozhi.js`, on the grid's host): a tap is the browser's
+  own `click` (never sent after a scroll); a long press is `HOLD_MS` (450 ms) from `pointerdown`
+  without moving more than 10 px (`pointermove`, `pointerup`, `pointercancel` stop it); the
+  click after a long press is swallowed, and the next `pointerdown` clears that, because iOS may
+  send no click. `contextmenu` is cancelled; the grid has `user-select: none`,
+  `-webkit-touch-callout: none`, `touch-action: manipulation`. A character's box carries
+  `data-ch` (both rows in Compare); marks and empty boxes do nothing.
+- **The pop-up** (`strokePopup`): a 田字格 of `popupSize` (half the screen width, 140–220 px),
+  placed inside the screen by `popupPlace`: centred over the tapped box and above it, below it
+  when there is no room, never past the edges. One pooled Hanzi Writer (`borrowWriter`, outline
+  on) animates the character at `STROKE_SPEEDS[passageSpeed]`; only the tapped character's
+  stroke data is loaded. A tap on the pop-up writes it again; a tap on another character moves
+  it there (an older load that finishes late is dropped); a tap anywhere else, scrolling more
+  than 24 px, a speed change, Compare, a redraw and leaving the page close it and give the
+  writer back. A character without data shows still, with a note. The tapped box turns accent.
+- **Compare** (`gz-compare`): every row also has print boxes (`gz-print`, hidden otherwise) in
+  grid line 3, in the device's own Chinese typeface (`.sys`: PingFang SC, Microsoft YaHei…; no
+  download), 0.7 box; the KaiTi row's bottom line dashed, the pinyin line gone, 0.35 box between
+  pairs. The Pinyin chip is off while Compare is on.
 - **Screens:** tab `passages` (every passage, newest first; + and the empty state open
   `passage-import`); `passage-import` (modal: Paste, Open file…, the text, the name from the `#`
   line, Hanzi Grid's notices and check list, Save · counts; a draft kept 24 h under
-  `chinese-practice-1.passage.draft.<id|new>`); `passage` (`{ passageId }`: Boxes per row
-  (setting `passageColumns`), Show pinyin, the grid, the sentence list; a tap on a character runs
-  `entryForChar` and `showWord`; … menu: Edit passage, Save as .txt file (`toPassageText`, which
+  `chinese-practice-1.passage.draft.<id|new>`); `passage` (`{ passageId }`: the chips Pinyin and
+  Compare, Boxes (setting `passageColumns`), Strokes (setting `passageSpeed`), the grid, the
+  sentence list; a long press runs `entryForChar` and `showWord`; … menu: Edit passage, Save as .txt file (`toPassageText`, which
   Hanzi Grid reads), Delete passage).
-- **Not built:** Hanzi Grid's prompts here (the owner uses Hanzi Grid's), a PDF, drawing the
-  strokes inside the small boxes, practising a passage. Not verified on the owner's iPhone: the
-  layout at 19-point boxes, tapping a box, the speech.
+- **Not built:** Hanzi Grid's prompts here (the owner uses Hanzi Grid's), a PDF, practising a
+  passage. Not verified on the owner's iPhone: the layout at 19-point boxes, tap and long press
+  with a finger, the pop-up's animation, PingFang in Compare, the speech.
 
 ## Hosting and offline
 
@@ -467,7 +488,8 @@ among the 3,500 common ones orange (`data/common3500.txt`).
 // History: { at, listId, mode, total, correct }
 // Settings (store "settings"; defaults in js/data/store.js DEFAULT_SETTINGS):
 { theme: 'system'|'light'|'dark', scope: 'words'|'chars'|'all', reviewLimit: 20, autoAdvance: 0, showPrint: true,
-  writeOutline: false, writeHintAfter: 3, writeLeniency: 1, pinyinTones: true, voiceURI: '', speechRate: 0.9, autoSpeak: true, passageColumns: 18 }
+  writeOutline: false, writeHintAfter: 3, writeLeniency: 1, pinyinTones: true, voiceURI: '', speechRate: 0.9, autoSpeak: true, passageColumns: 18,
+  passageSpeed: 'normal' }
 // Passage (store "passages"): rawText is the pasted text, read again with readPassage each time
 { id, name, rawText, createdAt, updatedAt }
 ```
@@ -578,7 +600,9 @@ pronunciation section and voice sheet (no voices in headless Chromium) → the L
 tab (side forms drawn) → the 见 family (视 现 觉; 现 blue, its 4 strokes of 见 black) → a tap grows
 觉 → 现's word page, its Families chips (王, 见), 见's family inside the sheet and back → the
 search (water: 氵; 请: 讠 青) → 言字旁's family → Passages (paste a dialogue, Save, the rows of the
-18-box PDF, Show pinyin with 这儿 zhè r, 15 boxes per row, a tap opens 商's word page) → manifest id →
+18-box PDF, Pinyin with 这儿 zhè r, a tap pops up 商 being written, a tap on 李 moves it, a tap
+elsewhere closes it, a long press opens 商's word page, Compare with 18 print boxes and no pinyin,
+15 boxes per row) → manifest id →
 service worker cache prefix → other apps' caches untouched → offline reload with the KaiTi font.
 Strokes are drawn with the mouse along the data's medians (`drawChar`: it reads the writer's SVG
 transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/output/`.
@@ -611,8 +635,9 @@ transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/out
    built: practising families ("Write the family", "Build the character"), a Families result in
    the Lists search. Not checked by a person: the generated links, the Vietnamese names. Not
    verified on the owner's iPhone: the animations, tapping the boxes.
-3e. **Passages (稿纸)** — done (2026-12-19; see "Passages"). The browser test's Passages step
-   was written but not run (no Chromium in that session).
+3e. **Passages (稿纸)** — done (2026-12-19; see "Passages"), then redesigned the same day (tap
+   pop-up, long press, Compare, speed bar). The browser test's Passages step was written but not
+   run (no Chromium in that session).
 5. **Polish:** the AI prompt flow (Copy prompt / paste reply, filling in pinyin, meanings and
    example sentences like Hanzi Grid), README checklist on the owner's iPhone, a shared
    character bank across lists.

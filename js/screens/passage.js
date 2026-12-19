@@ -1,17 +1,22 @@
 // One passage on 稿纸, laid out with Hanzi Grid's own line rules, so the rows break where they
-// break on its PDF. Above the grid: boxes per row (15, 18, 20, as on the 12, 10 and 8.5 mm PDFs)
-// and Show pinyin (the answer key's pinyin over each box; hidden at first, like the PDF's practice
-// page). A tap on a character opens its word page: a large box that writes it stroke by stroke,
-// its numbered diagram, Write it, Families. Under the grid: every sentence with its pinyin, its
-// English and a speaker, as in the PDF's answer key.
+// break on its PDF. Made for reading and visual revision, without leaving the page:
+//   - a tap on a character: a large box pops up over the page and writes it stroke by stroke
+//     (a tap on the box writes it again; a tap elsewhere or a scroll closes it; a tap on another
+//     character moves it there). The speed bar sets how fast.
+//   - a long press: the character's word page (meaning, numbered strokes, Write it, Families).
+//   - Pinyin: the answer key's pinyin over each box (hidden at first, like the PDF's practice page).
+//   - Compare: each row in KaiTi with the same row in the device's print typeface under it, box
+//     for box, without pinyin, to learn both shapes.
+//   - Boxes per row: 15, 18 or 20, as on Hanzi Grid's 12, 10 and 8.5 mm PDFs.
+// Under the grid: every sentence with its pinyin, its English and a speaker (the PDF's answer key).
 // params: { passageId }
 import { h } from '../ui/dom.js';
-import { screen, segmented, button, emptyState, actionSheet, confirm, toast } from '../ui/components.js';
+import { screen, segmented, chip, emptyState, actionSheet, confirm, toast } from '../ui/components.js';
 import { push, pop } from '../ui/router.js';
 import { saveFile } from '../ui/files.js';
 import { showWord } from '../ui/word.js';
 import { entryForChar } from '../ui/family.js';
-import { gaozhiGrid } from '../ui/gaozhi.js';
+import { gaozhiGrid, boxGestures, strokePopup, STROKE_SPEEDS } from '../ui/gaozhi.js';
 import { speak } from '../ui/speech.js';
 import { sayButton } from './practice/recall.js';
 import * as store from '../data/store.js';
@@ -76,15 +81,31 @@ export default async function create(params, ctx = {}) {
   }
 
   let showPinyin = false;
+  let compare = false;
   let passage = readPassage(record.rawText, record.name);
   let grid = null;
 
-  const pinyinBtn = button({ label: 'Show pinyin', icon: 'eye', variant: 'tinted', size: 'small', onTap: () => togglePinyin() });
+  const speedOf = () => (STROKE_SPEEDS[store.settings().passageSpeed] ? store.settings().passageSpeed : 'normal');
+  const pinyinChip = chip({ label: 'Pinyin', className: 'ps-chip', onTap: () => togglePinyin() });
+  const compareChip = chip({ label: 'Compare', className: 'ps-chip', onTap: () => toggleCompare() });
   const cols = segmented({
     options: PASSAGE_COLUMNS.map((n) => ({ value: n, label: String(n) })),
     value: columnsOf(store.settings().passageColumns),
     ariaLabel: 'Boxes per row',
     onChange: (n) => store.setSetting('passageColumns', n),
+  });
+  const speed = segmented({
+    options: [
+      { value: 'slow', label: 'Slow' },
+      { value: 'normal', label: 'Normal' },
+      { value: 'fast', label: 'Fast' },
+    ],
+    value: speedOf(),
+    ariaLabel: 'Stroke speed',
+    onChange: (v) => {
+      popup.hide();
+      store.setSetting('passageSpeed', v);
+    },
   });
   const gridHost = h('div', { class: 'gz-wrap' });
   const listHost = h('div');
@@ -96,25 +117,73 @@ export default async function create(params, ctx = {}) {
     actions: [{ icon: 'ellipsis', ariaLabel: 'More', onTap: () => more() }],
     className: 'passage-screen',
     body: [
-      h('div', { class: 'ps-controls' }, h('span', { class: 'ps-cols-label' }, 'Boxes per row'), cols, pinyinBtn),
-      h('p', { class: 'ps-hint' }, 'Tap a character to see how it is written.'),
+      h(
+        'div',
+        { class: 'ps-controls' },
+        h('div', { class: 'ps-chips' }, pinyinChip, compareChip),
+        h('div', { class: 'ps-control' }, h('span', { class: 'ps-control-label' }, 'Boxes'), cols),
+      ),
+      h('div', { class: 'ps-controls' }, h('div', { class: 'ps-control ps-speed' }, h('span', { class: 'ps-control-label' }, 'Strokes'), speed)),
+      h('p', { class: 'ps-hint' }, 'Tap a character to see it written. Hold it for its meaning and practice.'),
       gridHost,
       listHost,
     ],
   });
 
+  /* ---------- the pop-up, the gestures ---------- */
+
+  const popup = strokePopup(s.el, s.scroll, { speedOf });
+  const offGestures = boxGestures(gridHost, {
+    onTap: (box) => popup.show(box),
+    onHold: (box) => {
+      popup.hide();
+      openChar(box.dataset.ch);
+    },
+  });
+  // A tap outside the pop-up and the characters closes it; so does scrolling the page.
+  const onDown = (e) => {
+    if (popup.isOpen() && !popup.el.contains(e.target) && !e.target.closest('[data-ch]')) popup.hide();
+  };
+  s.el.addEventListener('pointerdown', onDown, true);
+  let scrollFrom = 0;
+  const onScroll = () => {
+    if (!popup.isOpen()) scrollFrom = s.scroll.scrollTop;
+    else if (Math.abs(s.scroll.scrollTop - scrollFrom) > 24) popup.hide();
+  };
+  s.scroll.addEventListener('scroll', onScroll, { passive: true });
+
+  /* ---------- the view controls ---------- */
+
+  function setChips() {
+    pinyinChip.classList.toggle('selected', showPinyin && !compare);
+    pinyinChip.disabled = compare;
+    pinyinChip.setAttribute('aria-pressed', String(showPinyin && !compare));
+    compareChip.classList.toggle('selected', compare);
+    compareChip.setAttribute('aria-pressed', String(compare));
+  }
+
   function togglePinyin() {
     showPinyin = !showPinyin;
     if (grid) grid.setPinyin(showPinyin);
-    pinyinBtn.querySelector('span').textContent = showPinyin ? 'Hide pinyin' : 'Show pinyin';
+    setChips();
+  }
+
+  function toggleCompare() {
+    compare = !compare;
+    popup.hide();
+    if (grid) grid.setCompare(compare);
+    setChips();
   }
 
   function render() {
+    popup.hide();
     const columns = columnsOf(store.settings().passageColumns);
     cols.setValue(columns);
-    grid = gaozhiGrid(gaozhiRows(passage, columns), { columns, showPinyin, onTapChar: openChar });
+    speed.setValue(speedOf());
+    grid = gaozhiGrid(gaozhiRows(passage, columns), { columns, showPinyin, compare });
     gridHost.replaceChildren(grid.el);
     listHost.replaceChildren(sentenceList(passage));
+    setChips();
   }
 
   async function reload() {
@@ -165,6 +234,12 @@ export default async function create(params, ctx = {}) {
   return {
     el: s.el,
     title: record.name || 'Passage',
-    onDestroy: () => unsubscribe(),
+    onHide: () => popup.hide(),
+    onDestroy: () => {
+      popup.hide();
+      offGestures();
+      s.el.removeEventListener('pointerdown', onDown, true);
+      unsubscribe();
+    },
   };
 }

@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   speechRate: 0.9, // 0.5 .. 1.2
   autoSpeak: true, // say the word when the answer is shown
   passageColumns: 18, // Passages tab: boxes per row (15, 18 or 20, as on Hanzi Grid's 12, 10 and 8.5 mm PDFs)
+  passageSpeed: 'normal', // Passages tab: how fast the pop-up writes a character ('slow' | 'normal' | 'fast')
 });
 
 const APP_ID = 'chinese-practice-1';

@@ -161,11 +161,19 @@ each line becomes a paragraph. The check list under the text shows Hanzi Grid's 
 The passage page lays the text out exactly as Hanzi Grid's PDF does: one box per character and
 per punctuation mark, the title centred, 2 empty (yellow) boxes at each paragraph and each turn of
 a dialogue, punctuation boxes in blue, and ，。？” never at the start of a row (they sit at the
-right edge of the row before). **Boxes per row**: 18 matches the 10 mm PDF, 15 the 12 mm one, 20
-the 8.5 mm one. **Show pinyin** writes the answer key's pinyin over each box. Tap a character to
-open its page: a large box writes it stroke by stroke, with Play, the numbered steps and **Write
-it**. Under the grid, each sentence has its pinyin, its English and a speaker. Held upright, an
-iPhone gives 18 boxes about 19 points each: turn the phone sideways for bigger boxes.
+right edge of the row before). It is made for reading without leaving the page:
+
+- **Tap** a character: a large box pops up over the page and writes it stroke by stroke. Tap the
+  box to see it again, tap another character to move it there, tap anywhere else to close it.
+  **Strokes** sets the speed: Slow, Normal or Fast.
+- **Hold** a character: its page opens, with its meaning, the numbered strokes and **Write it**.
+- **Pinyin** writes the answer key's pinyin over each box.
+- **Compare** shows each handwritten (KaiTi) row with the same row in print under it, box for
+  box, without pinyin, so you can learn both shapes.
+- **Boxes**: 18 per row matches the 10 mm PDF, 15 the 12 mm one, 20 the 8.5 mm one. Held upright,
+  an iPhone gives 18 boxes about 19 points each: turn the phone sideways for bigger boxes.
+
+Under the grid, each sentence has its pinyin, its English and a speaker.
 
 The **…** menu: Edit passage, Save as .txt file (Hanzi Grid can open it), Delete passage.
 
@@ -210,8 +218,8 @@ it is opened online. Tap Update. Nothing you saved is lost.
 - [ ] **Families** tab → 见: the characters grow from 见 (现 视 觉), 现 in blue. Tap a box, then 现:
       its page lists the families 王 and 见.
 - [ ] **Passages** tab → **+** → paste a Hanzi Grid passage reply → Save: the rows break where
-      they break on Hanzi Grid's PDF (18 boxes). Tap **Show pinyin**, tap a character: its page
-      writes it. Tap a sentence's speaker.
+      they break on Hanzi Grid's PDF (18 boxes). Tap a character: the pop-up writes it. Hold one:
+      its page opens. Try **Compare** and **Pinyin**. Tap a sentence's speaker.
 - [ ] Settings → **Test voice**: you hear 你好！我想喝水。 Pick a downloaded voice under **Voice** if you
       have one.
 - [ ] Settings → **Export backup** → Save to Files.

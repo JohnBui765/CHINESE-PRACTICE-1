@@ -482,9 +482,10 @@ try {
   await page.locator('.families-screen .lists-clear').click();
 
   // 4l. Passages: paste a dialogue in Hanzi Grid's passage format, save it; the page shows it on
-  // 稿纸 with Hanzi Grid's rows (18 boxes, the title centred, 2 indent boxes per turn), the
-  // pinyin appears with Show pinyin (儿 of 这儿 gets r), 15 boxes per row redraws the grid, a tap
-  // on a character opens its word page, the sentence list has a speaker per sentence.
+  // 稿纸 with Hanzi Grid's rows (18 boxes, the title centred, 2 indent boxes per turn). Pinyin
+  // shows the answer key's pinyin (儿 of 这儿 gets r); a tap on a character pops up a box that
+  // writes it, a tap elsewhere closes it; a long press opens the word page; Compare puts the
+  // print row under each KaiTi row and hides the pinyin; 15 boxes per row redraws the grid.
   await page.locator('.screen:not(.covered) .tabbar').getByText('Passages').click();
   await idle();
   await page.getByRole('button', { name: 'Add a passage' }).first().click();
@@ -496,24 +497,51 @@ try {
   await page.getByRole('button', { name: /^Save · 2 paragraphs/ }).click();
   await idle();
   await page.locator('.passage-screen .gz-row').first().waitFor();
-  const gzRows = await page.locator('.passage-screen .gz-row').evaluateAll((rows) =>
-    rows.map((r) => [...r.querySelectorAll('.gz-box')].map((b) => (b.classList.contains('gz-indent') ? '▒' : b.textContent || '·')).join('')),
+  const KAI = '.gz-box:not(.gz-print)';
+  const gzRows = await page.locator('.passage-screen .gz-row').evaluateAll(
+    (rows, sel) => rows.map((r) => [...r.querySelectorAll(sel)].map((b) => (b.classList.contains('gz-indent') ? '▒' : b.textContent || '·')).join('')),
+    KAI,
   );
   assert.deepEqual(gzRows, ['·······在商店········', '▒▒王方：你好！··········', '▒▒李明：这儿有二十块。······']);
   assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 0, 'pinyin hidden at first');
-  await page.getByRole('button', { name: 'Show pinyin' }).click();
+  await page.locator('.passage-screen .ps-chip', { hasText: 'Pinyin' }).click();
   assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 1);
   assert.deepEqual((await page.locator('.passage-screen .gz-row').nth(2).locator('.gz-py').allTextContents()).slice(5, 7), ['zhè', 'r']);
   await page.screenshot({ path: shot('26-passage.png') });
-  await page.locator('.passage-screen .segmented button', { hasText: '15' }).click();
-  await page.waitForFunction(() => document.querySelector('.passage-screen .gz-row').querySelectorAll('.gz-box').length === 15);
-  assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 1, 'the pinyin stays shown');
-  assert.equal(await page.locator('.passage-screen .ps-sent-say').count(), 2);
-  await page.locator('.passage-screen .gz-box[data-ch="商"]').click();
+  // A tap: the pop-up writes 商 over the page; a tap on another character moves it; a tap elsewhere closes it.
+  await page.locator(`.passage-screen ${KAI}[data-ch="商"]`).click();
+  await page.locator('.passage-screen .gz-pop:not([hidden]) .sk-target svg').waitFor();
+  assert.equal(await page.locator('.wd-sheet').count(), 0, 'a tap does not open the word page');
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: shot('27-passage-strokes.png') });
+  await page.locator(`.passage-screen ${KAI}[data-ch="李"]`).click();
+  await page.waitForFunction(() => document.querySelector('.passage-screen .gz-tapped')?.dataset.ch === '李');
+  await page.locator('.passage-screen .ps-hint').click();
+  await page.locator('.passage-screen .gz-pop').waitFor({ state: 'hidden' });
+  // A long press: the word page.
+  const holdBox = await page.locator(`.passage-screen ${KAI}[data-ch="商"]`).boundingBox();
+  await page.mouse.move(holdBox.x + holdBox.width / 2, holdBox.y + holdBox.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
   await page.locator('.wd-sheet .wd-box[data-char="商"]').waitFor();
+  assert.equal(await page.locator('.passage-screen .gz-pop:not([hidden])').count(), 0, 'no pop-up after a long press');
   await page.waitForTimeout(500); // the sheet has slid in
   await page.getByRole('button', { name: 'Close' }).last().click();
   await page.waitForTimeout(500);
+  // Compare: the print row under each KaiTi row, no pinyin.
+  await page.locator('.passage-screen .ps-chip', { hasText: 'Compare' }).click();
+  assert.equal(await page.locator('.passage-screen .gz-compare').count(), 1);
+  assert.equal(await page.locator('.passage-screen .gz-row').nth(1).locator('.gz-print').count(), 18);
+  assert.equal(await page.locator('.passage-screen .gz-row').nth(1).locator('.gz-py').first().isVisible(), false, 'no pinyin in Compare');
+  assert.equal(await page.locator('.passage-screen .gz-row').nth(1).locator('.gz-print[data-ch="王"]').isVisible(), true);
+  assert.equal(await page.locator('.passage-screen .ps-chip', { hasText: 'Pinyin' }).isDisabled(), true);
+  await page.screenshot({ path: shot('28-passage-compare.png') });
+  await page.locator('.passage-screen .ps-chip', { hasText: 'Compare' }).click();
+  await page.locator('.passage-screen .segmented button', { hasText: '15' }).click();
+  await page.waitForFunction((sel) => document.querySelector('.passage-screen .gz-row').querySelectorAll(sel).length === 15, KAI);
+  assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 1, 'the pinyin stays shown');
+  assert.equal(await page.locator('.passage-screen .ps-sent-say').count(), 2);
   await page.locator('.passage-screen .segmented button', { hasText: '18' }).click();
   await page.locator('.nav-back').first().click();
   await idle();

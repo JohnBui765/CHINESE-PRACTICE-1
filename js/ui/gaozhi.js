@@ -4,7 +4,12 @@
 // not start a row drawn at the right edge of the row's last box.
 // The boxes are sized by CSS from the grid's width (container query units), so turning the
 // phone sideways makes them bigger without drawing the grid again.
+//
+// Also here: the touch gestures on the grid (a tap, a long press, never set off by scrolling)
+// and the stroke pop-up, a large 田字格 over the page that writes the tapped character.
 import { h } from './dom.js';
+import { gridBox, borrowWriter } from './strokes.js';
+import { strokeData } from '../data/strokes.js';
 
 // The pinyin's font size, as a fraction of the box: long syllables (zhuàng) are made smaller so
 // they fit over their box.
@@ -13,12 +18,14 @@ export function pinyinScale(syllable) {
   return n ? Math.min(0.42, 1.75 / n) : 0.42;
 }
 
-// rows: from gaozhiRows() (js/core/gaozhi.js). onTapChar(ch): a character was tapped.
-// Returns { el, setPinyin(show) }.
-export function gaozhiGrid(rows, { columns, showPinyin = false, onTapChar } = {}) {
+// rows: from gaozhiRows() (js/core/gaozhi.js). Each row is one CSS grid with three lines: the
+// pinyin, the boxes in KaiTi, and the same boxes in the device's print typeface (shown only in
+// Compare mode, where the pinyin line is hidden). A character's box carries data-ch.
+// Returns { el, setPinyin(show), setCompare(on) }.
+export function gaozhiGrid(rows, { columns, showPinyin = false, compare = false } = {}) {
   const el = h(
     'div',
-    { class: ['gz', showPinyin && 'gz-show-py'], style: { '--cols': String(columns) }, lang: 'zh' },
+    { class: ['gz', showPinyin && 'gz-show-py', compare && 'gz-compare'], style: { '--cols': String(columns) }, lang: 'zh-CN' },
     rows.map((row) =>
       h(
         'div',
@@ -26,7 +33,8 @@ export function gaozhiGrid(rows, { columns, showPinyin = false, onTapChar } = {}
         row.cells.map((cell) =>
           h('span', { class: 'gz-py', lang: 'zh-Latn', style: cell.pinyin ? { '--k': String(pinyinScale(cell.pinyin)) } : null }, cell.pinyin),
         ),
-        row.cells.map((cell) => box(cell, onTapChar)),
+        row.cells.map((cell) => box(cell, 'kai')),
+        row.cells.map((cell) => box(cell, 'sys')),
       ),
     ),
   );
@@ -35,22 +43,184 @@ export function gaozhiGrid(rows, { columns, showPinyin = false, onTapChar } = {}
     setPinyin(show) {
       el.classList.toggle('gz-show-py', !!show);
     },
+    setCompare(on) {
+      el.classList.toggle('gz-compare', !!on);
+    },
   };
 }
 
-function box(cell, onTapChar) {
-  const classes = ['gz-box', `gz-${cell.kind}`, cell.joined.length && 'gz-joined'];
-  const marks = cell.joined.map((mark, i) => h('span', { class: ['gz-jm', 'print', i && 'gz-jm2'], 'aria-hidden': 'true' }, mark));
+// font: 'kai' (the handwriting row) or 'sys' (the print row of Compare mode).
+function box(cell, font) {
+  const line = font === 'kai' ? 'gz-box' : 'gz-box gz-print';
+  const classes = [line, `gz-${cell.kind}`, cell.joined.length && 'gz-joined'];
+  const markFont = font === 'kai' ? 'print' : 'sys';
+  const marks = cell.joined.map((mark, i) => h('span', { class: ['gz-jm', markFont, i && 'gz-jm2'], 'aria-hidden': 'true' }, mark));
   if (cell.kind === 'char') {
-    return h(
-      'button',
-      { type: 'button', class: classes, 'aria-label': cell.ch, dataset: { ch: cell.ch }, onClick: () => onTapChar && onTapChar(cell.ch) },
-      h('span', { class: 'gz-ch kai' }, cell.ch),
-      marks,
-    );
+    return h('span', { class: classes, role: 'button', 'aria-label': cell.ch, dataset: { ch: cell.ch } }, h('span', { class: ['gz-ch', font] }, cell.ch), marks);
   }
   if (cell.kind === 'mark') {
-    return h('span', { class: classes }, h('span', { class: 'gz-ch print' }, cell.ch), marks);
+    return h('span', { class: classes }, h('span', { class: ['gz-ch', markFont] }, cell.ch), marks);
   }
   return h('span', { class: classes });
+}
+
+/* ---------- gestures ---------- */
+
+export const HOLD_MS = 450; // a press this long is a long press
+const MOVE_PX = 10; // a finger that moves further is scrolling
+
+// Taps and long presses on the character boxes of `el`. onTap(box) on a quick tap (the browser's
+// own click, which never fires after a scroll); onHold(box) once a press has lasted HOLD_MS
+// without moving; the click that follows a long press is swallowed. Returns a function that
+// removes the listeners.
+export function boxGestures(el, { onTap, onHold }) {
+  let timer = 0;
+  let start = null;
+  let held = false;
+  const target = (e) => e.target.closest && e.target.closest('[data-ch]');
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = 0;
+    start = null;
+  };
+  const down = (e) => {
+    if (e.button > 0) return;
+    const b = target(e);
+    cancel();
+    held = false;
+    if (!b) return;
+    start = { x: e.clientX, y: e.clientY, box: b };
+    timer = setTimeout(() => {
+      timer = 0;
+      held = true;
+      const box = start?.box;
+      start = null;
+      if (box) onHold(box);
+    }, HOLD_MS);
+  };
+  const move = (e) => {
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_PX) cancel();
+  };
+  const click = (e) => {
+    if (held) {
+      held = false;
+      e.preventDefault();
+      return;
+    }
+    const b = target(e);
+    if (b) onTap(b);
+  };
+  const menu = (e) => e.preventDefault(); // no copy menu or picture preview on a long press
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', cancel);
+  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('click', click);
+  el.addEventListener('contextmenu', menu);
+  return () => {
+    cancel();
+    el.removeEventListener('pointerdown', down);
+    el.removeEventListener('pointermove', move);
+    el.removeEventListener('pointerup', cancel);
+    el.removeEventListener('pointercancel', cancel);
+    el.removeEventListener('click', click);
+    el.removeEventListener('contextmenu', menu);
+  };
+}
+
+/* ---------- the stroke pop-up ---------- */
+
+// The speeds of the speed bar: Hanzi Writer's stroke speed and the pause between strokes (ms).
+export const STROKE_SPEEDS = {
+  slow: { speed: 0.4, delay: 650 },
+  normal: { speed: 1, delay: 400 },
+  fast: { speed: 2.2, delay: 150 },
+};
+
+// The pop-up's size in px for a screen `width` px wide.
+export function popupSize(width) {
+  return Math.round(Math.max(140, Math.min(220, width * 0.5)));
+}
+
+// Where the pop-up goes, given the tapped box and the visible area (rects relative to the
+// screen): centred over the box and above it, or below it when there is no room above; never
+// past the edges. Returns { left, top, below }.
+export function popupPlace(boxRect, area, size, gap = 10, margin = 8) {
+  const cx = boxRect.left + boxRect.width / 2;
+  const left = Math.round(Math.min(area.right - size - margin, Math.max(area.left + margin, cx - size / 2)));
+  const above = boxRect.top - gap - size;
+  const below = above < area.top + margin;
+  const top = Math.round(below ? Math.min(boxRect.bottom + gap, area.bottom - size - margin) : above);
+  return { left, top, below };
+}
+
+// host: the screen element (the pop-up is placed inside it); scroller: its scrolling part.
+// speedOf(): 'slow' | 'normal' | 'fast'. Returns { show(boxEl), hide(), replay(), isOpen() }.
+export function strokePopup(host, scroller, { speedOf }) {
+  const el = h('div', { class: 'gz-pop', hidden: true, role: 'dialog', 'aria-label': 'Stroke order' });
+  host.appendChild(el);
+  let lease = null;
+  let current = null; // the box element shown
+  let run = 0; // the newest show(); an older one that finishes loading later does nothing
+  let size = 0;
+
+  function release() {
+    if (lease) lease.release();
+    lease = null;
+  }
+
+  function mark(on) {
+    if (!current) return;
+    current.classList.toggle('gz-tapped', on);
+  }
+
+  async function show(boxEl) {
+    const ch = boxEl.dataset.ch;
+    if (current === boxEl && !el.hidden) return replay();
+    mark(false);
+    current = boxEl;
+    mark(true);
+    const id = ++run;
+    const hostRect = host.getBoundingClientRect();
+    const scrollRect = scroller.getBoundingClientRect();
+    const r = boxEl.getBoundingClientRect();
+    size = popupSize(hostRect.width);
+    const rel = (x) => ({ left: x.left - hostRect.left, right: x.right - hostRect.left, top: x.top - hostRect.top, bottom: x.bottom - hostRect.top, width: x.width, height: x.height });
+    const place = popupPlace(rel(r), rel(scrollRect), size);
+    Object.assign(el.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${size}px`, height: `${size}px` });
+    el.classList.toggle('below', place.below);
+    const data = await strokeData(ch);
+    if (id !== run) return;
+    release();
+    const box = gridBox(size, { className: 'gz-pop-box' });
+    if (data) {
+      const { speed, delay } = STROKE_SPEEDS[speedOf()] || STROKE_SPEEDS.normal;
+      lease = borrowWriter(box, ch, data, { size, outline: true, speed, delay });
+      el.replaceChildren(box.el);
+      el.hidden = false;
+      lease.writer.animateCharacter();
+    } else {
+      // Not one of the 3,500 common characters: no stroke data, the character itself.
+      box.target.replaceWith(h('span', { class: 'gz-pop-still kai', lang: 'zh', style: { fontSize: `${Math.round(size * 0.7)}px` } }, ch));
+      el.replaceChildren(box.el, h('span', { class: 'gz-pop-note' }, 'No stroke order for this character'));
+      el.hidden = false;
+    }
+  }
+
+  function replay() {
+    if (lease) lease.writer.animateCharacter();
+  }
+
+  function hide() {
+    run++;
+    mark(false);
+    current = null;
+    el.hidden = true;
+    release();
+    el.replaceChildren();
+  }
+
+  el.addEventListener('click', () => replay());
+
+  return { show, hide, replay, isOpen: () => !el.hidden, el };
 }

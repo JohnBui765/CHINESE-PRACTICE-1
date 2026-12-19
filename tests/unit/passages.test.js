@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { readPassage, gaozhiRows, columnsOf, passageCounts, countsLabel, checksFor, canSave, DEFAULT_COLUMNS } from '../../js/core/gaozhi.js';
 import { toPassageText } from '../../js/core/grid/passage.js';
-import { pinyinScale } from '../../js/ui/gaozhi.js';
+import { pinyinScale, popupPlace, popupSize, boxGestures, STROKE_SPEEDS, HOLD_MS } from '../../js/ui/gaozhi.js';
 import * as store from '../../js/data/store.js';
 
 const DIALOGUE = `# 在商店 | Zài shāngdiàn | At the shop
@@ -131,6 +131,65 @@ test('long syllables get a smaller font so they fit over their box', () => {
   assert.ok(pinyinScale('zhuàng') * 6 * 0.55 <= 1);
 });
 
+test('the stroke pop-up: above the tapped box, below it when there is no room, never past the edges', () => {
+  const area = { left: 0, right: 375, top: 100, bottom: 800 };
+  assert.equal(popupSize(375), 188);
+  assert.equal(popupSize(1200), 220);
+  assert.equal(popupSize(200), 140);
+  // A box in the middle of the screen: centred above it.
+  assert.deepEqual(popupPlace({ left: 180, right: 200, top: 500, bottom: 520, width: 20, height: 20 }, area, 188), { left: 96, top: 302, below: false });
+  // Near the top: below it.
+  assert.deepEqual(popupPlace({ left: 180, right: 200, top: 150, bottom: 170, width: 20, height: 20 }, area, 188), { left: 96, top: 180, below: true });
+  // Near the right edge: kept inside.
+  assert.equal(popupPlace({ left: 350, right: 370, top: 500, bottom: 520, width: 20, height: 20 }, area, 188).left, 375 - 188 - 8);
+  // Near the left edge.
+  assert.equal(popupPlace({ left: 2, right: 22, top: 500, bottom: 520, width: 20, height: 20 }, area, 188).left, 8);
+  assert.deepEqual(Object.keys(STROKE_SPEEDS), ['slow', 'normal', 'fast']);
+  assert.ok(STROKE_SPEEDS.slow.speed < STROKE_SPEEDS.normal.speed && STROKE_SPEEDS.normal.speed < STROKE_SPEEDS.fast.speed);
+});
+
+// A stand-in for the grid element: listeners by name, events with a target that knows its box.
+function fakeGrid() {
+  const listeners = {};
+  const box = { dataset: { ch: '商' } };
+  const fire = (type, extra = {}) => listeners[type]({ button: 0, clientX: 10, clientY: 10, target: { closest: (sel) => (extra.onMark ? null : box) }, preventDefault() {}, ...extra });
+  return { el: { addEventListener: (t, f) => (listeners[t] = f), removeEventListener: (t) => delete listeners[t] }, fire, box, listeners };
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('gestures: a tap, a long press (its click swallowed), and a finger that scrolls does neither', async () => {
+  const g = fakeGrid();
+  const log = [];
+  const off = boxGestures(g.el, { onTap: (b) => log.push(`tap ${b.dataset.ch}`), onHold: (b) => log.push(`hold ${b.dataset.ch}`) });
+  // A tap.
+  g.fire('pointerdown');
+  g.fire('pointerup');
+  g.fire('click');
+  // A long press, then the click the browser may send after it.
+  g.fire('pointerdown');
+  await wait(HOLD_MS + 60);
+  g.fire('pointerup');
+  g.fire('click');
+  // A scroll: the finger moves, the browser cancels the pointer and sends no click.
+  g.fire('pointerdown');
+  g.fire('pointermove', { clientX: 10, clientY: 40 });
+  await wait(HOLD_MS + 60);
+  g.fire('pointercancel');
+  // A long press with no click after it (iOS), then a tap: the tap still counts.
+  g.fire('pointerdown');
+  await wait(HOLD_MS + 60);
+  g.fire('pointerup');
+  g.fire('pointerdown');
+  g.fire('pointerup');
+  g.fire('click');
+  // A tap on a punctuation mark or an empty box: nothing.
+  g.fire('pointerdown', { onMark: true });
+  g.fire('click', { onMark: true });
+  assert.deepEqual(log, ['tap 商', 'hold 商', 'hold 商', 'tap 商']);
+  off();
+  assert.deepEqual(Object.keys(g.listeners), []);
+});
+
 test('the Hanzi Grid files are the passage code itself (copied unchanged, not edited)', async () => {
   const text = await readFile(new URL('../../js/core/grid/passage.js', import.meta.url), 'utf8');
   assert.match(text, /^\/\/ Tab 3 · Passage 稿纸/);
@@ -158,4 +217,5 @@ test('passages are stored, backed up and restored', async () => {
   await store.importAll({ ...backup, passages: [{ id: 'bad' }] }, { mode: 'merge' });
   assert.equal(await store.getPassage('bad'), null);
   assert.equal(store.settings().passageColumns, 18);
+  assert.equal(store.settings().passageSpeed, 'normal');
 });
