@@ -1,0 +1,365 @@
+/* Families tab (字族): the index of parts (screens/families.js), one family (ui/family.js, also
+   inside the word page) and the two-colour glyphs (ui/glyph.js). */
+
+/* ---------- the glyphs: black = inherited from the parent (or the radical), orange = the rest;
+   the stroke player's faint outline, green pen dot and green stroke number ---------- */
+.fg {
+  display: block;
+  overflow: visible;
+}
+.fg .fg-old {
+  fill: var(--label);
+}
+.fg .fg-new {
+  fill: var(--orange);
+}
+.fg .fg-line {
+  fill: none;
+  stroke-linejoin: round;
+}
+.fg .fg-line.fg-old {
+  stroke: var(--label);
+}
+.fg .fg-line.fg-new {
+  stroke: var(--orange);
+}
+.fg .fg-outline path {
+  fill: var(--label-3);
+  opacity: 0.55;
+}
+/* The pen dot: the reference video's green, about 95% solid, a soft rim and a faint shadow. */
+.fg .fg-dot-core {
+  stop-color: var(--fg-dot);
+  stop-opacity: 0.95;
+}
+.fg .fg-dot-edge {
+  stop-color: var(--fg-dot);
+  stop-opacity: 0;
+}
+.fg .fg-shade-core {
+  stop-color: #000;
+  stop-opacity: 0.16;
+}
+.fg .fg-shade-edge {
+  stop-color: #000;
+  stop-opacity: 0;
+}
+.fg {
+  --fg-dot: #49be48;
+}
+@media (prefers-color-scheme: dark) {
+  .fg {
+    --fg-dot: #52cc50;
+  }
+}
+:root[data-theme='dark'] .fg {
+  --fg-dot: #52cc50;
+}
+:root[data-theme='light'] .fg {
+  --fg-dot: #49be48;
+}
+.fg .fg-num {
+  fill: var(--green);
+  font-family: -apple-system, system-ui, sans-serif;
+  font-weight: 600;
+}
+
+/* ---------- the index: tiles ---------- */
+.fm-section .section-header {
+  padding-top: 4px;
+}
+.fm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+}
+.fm-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 6px 9px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--label);
+  transition: transform 140ms var(--ease-out), background-color 160ms linear;
+}
+.fm-tile:active {
+  transform: scale(0.96);
+  background: var(--press);
+}
+.fm-tile-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: 36px;
+  line-height: 1;
+}
+.fm-tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.fm-tile-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--label-2);
+  font-size: 12px;
+}
+.fm-results .lists-noresults {
+  margin-top: 24px;
+}
+
+/* ---------- one family ---------- */
+.fm {
+  padding-bottom: 8px;
+}
+.fm-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fm-head-box {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+.fm-head-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.fm-head-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.fm-head-py {
+  color: var(--label-2);
+  font-size: 17px;
+  font-weight: 500;
+}
+.fm-head-name .badge {
+  align-self: center;
+}
+.fm-head-mean {
+  font-size: 15px;
+}
+.fm-head-vi,
+.fm-head-count {
+  color: var(--label-2);
+  font-size: 13px;
+}
+.fm-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+
+.fm-tree {
+  display: flex;
+  flex-direction: column;
+}
+.fm-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+}
+/* A chain goes on below its character, indented, with a rail on its left. */
+.fm-d2 {
+  margin-left: 28px;
+}
+.fm-d3 {
+  margin-left: 56px;
+}
+.fm-d2::before,
+.fm-d3::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: -7px;
+  bottom: 50%;
+  width: 12px;
+  border-left: 2px solid var(--separator);
+  border-bottom: 2px solid var(--separator);
+  border-bottom-left-radius: 8px;
+}
+/* The tree develops (ui/family.js): a trunk drawn down the left side to the newest character, a
+   twig to each first-level row, and a row's text appears once its character is written. */
+.fm-main {
+  position: relative;
+}
+.fm-has-trunk {
+  padding-left: 20px;
+}
+.fm-trunk {
+  position: absolute;
+  left: 6px;
+  top: 0;
+  width: 2px;
+  height: 0;
+  border-radius: 1px;
+  background: var(--separator);
+  transition: height 0.35s ease;
+}
+.fm-branch.fm-d1::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  width: 14px;
+  border-top: 2px solid var(--separator);
+}
+.fm-branch::before {
+  transform-origin: left top;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.fm-pending:not(.fm-reached)::before {
+  transform: scale(0);
+  opacity: 0;
+}
+.fm-text {
+  transition: opacity 0.3s ease;
+}
+.fm-pending .fm-text {
+  opacity: 0;
+  pointer-events: none;
+}
+.fm-box {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  touch-action: manipulation;
+}
+.fm-box:active {
+  transform: scale(0.96);
+}
+.fm-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 6px;
+  align-items: center;
+  min-height: 56px;
+  padding: 4px 0;
+  color: var(--label);
+  text-align: left;
+}
+.fm-text .row-chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.fm-line {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.fm-py {
+  font-size: 17px;
+  font-weight: 600;
+}
+.fm-py.blue {
+  color: var(--blue-text);
+}
+.fm-gloss {
+  min-width: 0;
+  color: var(--label);
+  font-size: 15px;
+}
+.fm-meta {
+  align-items: center;
+  margin-top: 3px;
+}
+.fm-role {
+  color: var(--label-2);
+  font-size: 13px;
+}
+.fm-beyond {
+  margin-top: 8px;
+  border-top: 0.5px solid var(--separator);
+}
+.fm-beyond-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+}
+.fm-beyond-toggle svg {
+  transition: transform 200ms var(--ease-out);
+}
+.fm-beyond-toggle.open svg {
+  transform: rotate(180deg);
+}
+.fm-note,
+.fm-empty {
+  margin: 12px 0 0;
+  color: var(--label-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.fm-empty {
+  font-size: 15px;
+}
+.family-screen .scroll-inner {
+  padding-bottom: 24px;
+}
+
+/* ---------- on the word page ---------- */
+.wd-fam-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wd-fam-chip {
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px 0 12px;
+}
+.wd-fam-glyph {
+  font-size: 20px;
+}
+.wd-fam-name {
+  color: var(--label-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+.wd-fam-title {
+  margin: 4px 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+}

@@ -1,0 +1,67 @@
+# The side parts (偏旁 piānpáng) of the Families tab: the owner's table of 61 common radicals,
+# grouped by where they sit. Read by tools/make-parts.mjs (copied into parts.json).
+# Columns: group | form | key | Chinese name | pinyin | English (Kangxi number) | Kangxi | Vietnamese
+# key = the part as the stroke data writes it (⻊ is 𧾷, ⺮ is 𥫗); 阝 is two radicals: 阝L on the
+# left (mound), 阝R on the right (city).
+# The Vietnamese names were written by Claude (2026-12-13) and are not yet checked by the owner.
+Left side | 亻 | 亻 | 单人旁 | dānrénpáng | person | 9 | nhân đứng
+Left side | 冫 | 冫 | 两点水 | liǎngdiǎnshuǐ | ice | 15 | hai chấm thuỷ (bộ băng)
+Left side | 讠 | 讠 | 言字旁 | yánzìpáng | speech | 149 | bộ ngôn
+Left side | 阝 | 阝L | 左耳旁 | zuǒ'ěrpáng | mound | 170 | bộ phụ
+Left side | 氵 | 氵 | 三点水 | sāndiǎnshuǐ | water | 85 | ba chấm thuỷ
+Left side | 忄 | 忄 | 竖心旁 | shùxīnpáng | heart | 61 | tâm đứng
+Left side | 扌 | 扌 | 提手旁 | tíshǒupáng | hand | 64 | tài gảy (bộ thủ)
+Left side | 口 | 口 | 口字旁 | kǒuzìpáng | mouth | 30 | bộ khẩu
+Left side | 女 | 女 | 女字旁 | nǚzìpáng | woman | 38 | bộ nữ
+Left side | 子 | 子 | 子字旁 | zǐzìpáng | child | 39 | bộ tử
+Left side | 土 | 土 | 提土旁 | títǔpáng | earth | 32 | bộ thổ
+Left side | 犭 | 犭 | 反犬旁 | fǎnquǎnpáng | dog | 94 | bộ khuyển
+Left side | 纟 | 纟 | 绞丝旁 | jiǎosīpáng | silk | 120 | bộ mịch
+Left side | 饣 | 饣 | 食字旁 | shízìpáng | food | 184 | bộ thực
+Left side | 彳 | 彳 | 双人旁 | shuāngrénpáng | step | 60 | bộ xích (nhân kép)
+Left side | 马 | 马 | 马字旁 | mǎzìpáng | horse | 187 | bộ mã
+Left side | 木 | 木 | 木字旁 | mùzìpáng | tree | 75 | bộ mộc
+Left side | 日 | 日 | 日字旁 | rìzìpáng | sun | 72 | bộ nhật
+Left side | 月 | 月 | 月字旁 | yuèzìpáng | moon / flesh | 74/130 | bộ nguyệt / bộ nhục
+Left side | 火 | 火 | 火字旁 | huǒzìpáng | fire | 86 | bộ hoả
+Left side | 王 | 王 | 王字旁 | wángzìpáng | jade | 96 | bộ ngọc
+Left side | 礻 | 礻 | 示字旁 | shìzìpáng | spirit | 113 | bộ thị
+Left side | 车 | 车 | 车字旁 | chēzìpáng | cart | 159 | bộ xa
+Left side | 牛 | 牛 | 牛字旁 | niúzìpáng | cow | 93 | bộ ngưu
+Left side | 目 | 目 | 目字旁 | mùzìpáng | eye | 109 | bộ mục
+Left side | 石 | 石 | 石字旁 | shízìpáng | stone | 112 | bộ thạch
+Left side | 禾 | 禾 | 禾木旁 | hémùpáng | grain | 115 | bộ hoà
+Left side | 立 | 立 | 立字旁 | lìzìpáng | stand | 117 | bộ lập
+Left side | 钅 | 钅 | 金字旁 | jīnzìpáng | metal | 167 | bộ kim
+Left side | 衤 | 衤 | 衣字旁 | yīzìpáng | clothes | 145 | bộ y
+Left side | 米 | 米 | 米字旁 | mǐzìpáng | rice | 119 | bộ mễ
+Left side | 耳 | 耳 | 耳字旁 | ěrzìpáng | ear | 128 | bộ nhĩ
+Left side | ⻊ | 𧾷 | 足字旁 | zúzìpáng | foot | 157 | bộ túc
+Left side | 又 | 又 | 又字旁 | yòuzìpáng | right hand | 29 | bộ hựu
+Right side | 刂 | 刂 | 立刀旁 | lìdāopáng | knife | 18 | đao đứng (bộ đao)
+Right side | 阝 | 阝R | 右耳旁 | yòu'ěrpáng | city | 163 | bộ ấp
+Right side | 力 | 力 | 力字旁 | lìzìpáng | power | 19 | bộ lực
+Right side | 攵 | 攵 | 反文旁 | fǎnwénpáng | rap | 66 | bộ phộc
+Right side | 欠 | 欠 | 欠字旁 | qiànzìpáng | lack | 76 | bộ khiếm
+Right side | 页 | 页 | 页字旁 | yèzìpáng | head | 181 | bộ hiệt
+Top | 艹 | 艹 | 草字头 | cǎozìtóu | grass | 140 | bộ thảo
+Top | 宀 | 宀 | 宝盖头 | bǎogàitóu | roof | 40 | bộ miên
+Top | 冖 | 冖 | 秃宝盖 | tūbǎogài | cover | 14 | bộ mịch
+Top | ⺮ | 𥫗 | 竹字头 | zhúzìtóu | bamboo | 118 | bộ trúc
+Top | 雨 | 雨 | 雨字头 | yǔzìtóu | rain | 173 | bộ vũ
+Top | 穴 | 穴 | 穴宝盖 | xuébǎogài | cave | 116 | bộ huyệt
+Top | 人 | 人 | 人字头 | rénzìtóu | person | 9 | bộ nhân
+Top | 耂 | 耂 | 老字头 | lǎozìtóu | old | 125 | bộ lão
+Bottom | 灬 | 灬 | 四点底 | sìdiǎndǐ | fire | 86 | bốn chấm hoả
+Bottom | 心 | 心 | 心字底 | xīnzìdǐ | heart | 61 | bộ tâm
+Bottom | 皿 | 皿 | 皿字底 | mǐnzìdǐ | dish | 108 | bộ mãnh
+Bottom | 贝 | 贝 | 贝字底 | bèizìdǐ | shell | 154 | bộ bối
+Frames and wraps | 门 | 门 | 门字框 | ménzìkuàng | gate | 169 | bộ môn
+Frames and wraps | 囗 | 囗 | 国字框 | guózìkuàng | enclosure | 31 | bộ vi
+Frames and wraps | 辶 | 辶 | 走之底 | zǒuzhīdǐ | walk | 162 | bộ sước
+Frames and wraps | 走 | 走 | 走字旁 | zǒuzìpáng | run | 156 | bộ tẩu
+Frames and wraps | 广 | 广 | 广字旁 | guǎngzìpáng | shelter | 53 | bộ nghiễm
+Frames and wraps | 疒 | 疒 | 病字旁 | bìngzìpáng | sickness | 104 | bộ nạch
+Frames and wraps | 尸 | 尸 | 尸字头 | shīzìtóu | corpse | 44 | bộ thi
+Frames and wraps | 厂 | 厂 | 厂字旁 | chǎngzìpáng | cliff | 27 | bộ hán
+Frames and wraps | 勹 | 勹 | 包字头 | bāozìtóu | wrap | 20 | bộ bao

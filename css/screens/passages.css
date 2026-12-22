@@ -1,0 +1,451 @@
+/* Hanzi Drill: the Passages tab (a passage on 稿纸 composition paper, as on Hanzi Grid's PDF),
+   the passage page and the Add passage screen. */
+
+/* The look of the Families tab: the paper is a card (--card, --radius, --shadow-card), the
+   characters sit on the faint dashed 田 lines of its boxes, the tapped character turns orange like
+   a family's new strokes. The 稿纸 keeps its red lines, softened, and the PDF's meaning of the
+   fills: yellow = a paragraph's 2 indent boxes, blue = a punctuation box. */
+:root {
+  --gz-line: rgba(192, 57, 43, 0.5);
+  --gz-guide: #d1d1d6;
+  --gz-indent: rgba(255, 204, 0, 0.14);
+  --gz-mark: rgba(0, 122, 255, 0.07);
+  --gz-pinyin: var(--blue);
+  --gz-glow: rgba(88, 86, 214, 0.14);
+  --gz-pick: rgba(255, 149, 0, 0.22);
+  --gz-spk: rgba(60, 60, 67, 0.35);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --gz-line: rgba(229, 103, 90, 0.55);
+    --gz-guide: #48484a;
+    --gz-indent: rgba(255, 214, 10, 0.14);
+    --gz-mark: rgba(10, 132, 255, 0.16);
+    --gz-glow: rgba(125, 122, 255, 0.24);
+    --gz-pick: rgba(255, 159, 10, 0.3);
+    --gz-spk: rgba(235, 235, 245, 0.35);
+  }
+}
+:root[data-theme='dark'] {
+  --gz-line: rgba(229, 103, 90, 0.55);
+  --gz-guide: #48484a;
+  --gz-indent: rgba(255, 214, 10, 0.14);
+  --gz-mark: rgba(10, 132, 255, 0.16);
+  --gz-glow: rgba(125, 122, 255, 0.24);
+  --gz-pick: rgba(255, 159, 10, 0.3);
+  --gz-spk: rgba(235, 235, 245, 0.35);
+}
+
+/* ---------- the grid ---------- */
+
+/* The paper: a card. Inside it the grid is a size container (1cqw = 1% of its width): a box is
+   100cqw / (boxes per row + 0.5), so a quarter box stays free on each side, room for a mark
+   drawn past the row's last box (。” at a row end). */
+.gz-wrap {
+  container-type: inline-size;
+  margin: 4px 0 8px;
+  padding: 12px 10px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.gz {
+  --box: calc(100cqw / (var(--cols) + 0.5));
+  width: calc(var(--box) * var(--cols));
+  margin-left: calc(var(--box) * 0.25);
+  color: var(--label);
+  /* A long press opens the word page: no text selection, copy menu or zoom on the boxes. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+/* The device's own Chinese print typeface (PingFang on iPhone, Microsoft YaHei on Windows):
+   nothing to download. */
+.sys {
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Hanzi Print', sans-serif;
+  font-weight: 400;
+}
+
+.gz-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  /* The pinyin line above the boxes: 0.6 box, as on the PDF (6 mm over 10 mm boxes). */
+  grid-template-rows: calc(var(--box) * 0.6) var(--box) 0;
+}
+
+/* Compare: the KaiTi row with the print row right under it, box for box; no pinyin line. A
+   little air between the pairs keeps them apart. */
+/* The print boxes live in grid line 3 and are hidden outside Compare. Two classes, so this wins
+   over the display: flex of .gz-box below: with one class it lost, and the hidden boxes landed in
+   line 2 after the KaiTi boxes, squeezing every row into extra columns. */
+.gz-box.gz-print {
+  display: none;
+  grid-row: 3;
+}
+.gz-compare .gz-row {
+  grid-template-rows: 0 var(--box) var(--box);
+  margin-bottom: calc(var(--box) * 0.35);
+}
+.gz-compare .gz-py {
+  display: none;
+}
+.gz-compare .gz-box.gz-print {
+  display: flex;
+  border-top: 0;
+}
+.gz-compare .gz-box:not(.gz-print) {
+  border-bottom-style: dashed;
+}
+.gz-print .gz-ch.sys {
+  font-size: calc(var(--box) * 0.7);
+}
+.gz-print.gz-joined .gz-ch.sys {
+  font-size: calc(var(--box) * 0.64);
+}
+
+.gz-py {
+  grid-row: 1;
+  align-self: end;
+  min-width: 0;
+  padding-bottom: calc(var(--box) * 0.06);
+  overflow: visible;
+  white-space: nowrap;
+  text-align: center;
+  font-size: calc(var(--box) * var(--k, 0.42));
+  line-height: 1;
+  color: var(--gz-pinyin);
+  visibility: hidden;
+}
+.gz-show-py .gz-py {
+  visibility: visible;
+}
+
+.gz-box {
+  grid-row: 2;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--gz-line);
+  border-bottom: 1px solid var(--gz-line);
+  border-right: 1px solid var(--gz-line);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+}
+.gz-py + .gz-box,
+.gz-box:not(.gz-print) + .gz-print {
+  border-left: 1px solid var(--gz-line);
+}
+.gz-indent {
+  background: var(--gz-indent);
+}
+/* The dashed 田 lines of the Families boxes, behind each handwritten character. */
+.gz-box.gz-char:not(.gz-print) {
+  background-image: repeating-linear-gradient(to right, var(--gz-guide) 0 3px, transparent 3px 6px),
+    repeating-linear-gradient(to bottom, var(--gz-guide) 0 3px, transparent 3px 6px);
+  background-size: 100% 1px, 1px 100%;
+  background-position: center, center;
+  background-repeat: no-repeat;
+}
+.gz-mark {
+  background: var(--gz-mark);
+}
+
+.gz-ch {
+  font-size: calc(var(--box) * 0.8);
+  line-height: 1;
+  pointer-events: none;
+}
+[data-ch],
+[data-say],
+[data-para] {
+  cursor: pointer;
+}
+
+/* ---------- sound inside the 稿纸 ---------- */
+
+/* The sentence being read glows softly, across every row it spans (a wash over the box, above
+   its fill and its 田 lines). */
+.gz-box {
+  transition: box-shadow 180ms ease;
+}
+.gz-box.gz-speaking {
+  box-shadow: inset 0 0 0 999px var(--gz-glow);
+}
+/* The faint speaker in a paragraph's first indent box; it lights up while the paragraph is read. */
+.gz-spk {
+  display: flex;
+  width: 62%;
+  height: 62%;
+  color: var(--gz-spk);
+  pointer-events: none;
+  transition: color 180ms ease;
+}
+.gz-spk svg {
+  width: 100%;
+  height: 100%;
+}
+.gz-reading .gz-spk {
+  color: var(--accent);
+}
+/* Translation: each sentence's English in a slim line under the row where it ends. */
+.gz-tr {
+  display: none;
+  padding: calc(var(--box) * 0.12) 0 calc(var(--box) * 0.2);
+  font-size: clamp(12px, calc(var(--box) * 0.42), 15px);
+  line-height: 1.35;
+  color: var(--label-2);
+}
+.gz-show-tr .gz-tr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6em;
+}
+.gz-compare .gz-tr {
+  margin-top: calc(var(--box) * -0.25);
+}
+.gz-box.gz-tapped .gz-ch {
+  color: var(--orange);
+}
+
+/* A box that received the mark(s) of the next row: its character a little smaller and to the
+   left; each mark centred 0.2 box past the row's right edge (the second 0.4 box further). */
+.gz-joined .gz-ch {
+  font-size: calc(var(--box) * 0.72);
+  transform: translateX(calc(var(--box) * -0.08));
+}
+.gz-jm {
+  position: absolute;
+  top: calc(var(--box) * 0.1);
+  left: calc(100% - var(--box) * 0.2);
+  width: calc(var(--box) * 0.8);
+  font-size: calc(var(--box) * 0.8);
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+}
+.gz-jm2 {
+  left: calc(100% + var(--box) * 0.2);
+}
+
+/* ---------- the stroke pop-up ---------- */
+
+.gz-pop {
+  position: absolute;
+  z-index: 25;
+  padding: 0;
+  /* The Families head box (fm-head-box), lifted a little more because it floats over the page. */
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card), 0 10px 30px rgba(0, 0, 0, 0.12), 0 0 0 0.5px var(--separator);
+  cursor: pointer;
+  animation: gz-pop-in 160ms var(--ease-out, ease-out);
+  transform-origin: 50% 100%;
+}
+.gz-pop.below {
+  transform-origin: 50% 0;
+}
+.gz-pop[hidden] {
+  display: none;
+}
+@keyframes gz-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gz-pop {
+    animation: none;
+  }
+}
+.gz-pop-still {
+  position: absolute;
+  background-image: repeating-linear-gradient(to right, var(--gz-guide) 0 6px, transparent 6px 11px),
+    repeating-linear-gradient(to bottom, var(--gz-guide) 0 6px, transparent 6px 11px);
+  background-size: calc(100% - 8px) 1px, 1px calc(100% - 8px);
+  background-position: center, center;
+  background-repeat: no-repeat;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gz-pop-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--label-2);
+}
+
+/* ---------- the passage page ---------- */
+
+/* Room under the last row, so the corner button never covers it. */
+.passage-screen .scroll-inner {
+  padding-bottom: calc(var(--safe-bottom) + 88px);
+}
+
+/* The round corner button: bottom right, clear of the home indicator, still while the page
+   scrolls (it sits on the screen, not in the scrolling part). Lit while Pinyin, Compare or
+   Translation is on. */
+.ps-fab {
+  position: absolute;
+  z-index: 30;
+  right: calc(var(--safe-right) + 16px);
+  bottom: calc(var(--safe-bottom) + 14px);
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--label-2);
+  box-shadow: var(--shadow-card), 0 4px 16px rgba(0, 0, 0, 0.14), 0 0 0 0.5px var(--separator);
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.ps-fab svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.ps-fab:active {
+  transform: scale(0.94);
+}
+.ps-fab.lit {
+  background: var(--accent);
+  color: #fff;
+}
+.ps-fab.open {
+  color: var(--accent);
+}
+.ps-fab.lit.open {
+  color: #fff;
+}
+
+/* Its panel, above the button. */
+.ps-panel {
+  position: absolute;
+  z-index: 31;
+  right: calc(var(--safe-right) + 16px);
+  bottom: calc(var(--safe-bottom) + 14px + 48px + 10px);
+  width: min(320px, calc(100% - 32px));
+  max-height: calc(100% - var(--safe-bottom) - 120px);
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card), 0 10px 30px rgba(0, 0, 0, 0.16), 0 0 0 0.5px var(--separator);
+  transform-origin: 100% 100%;
+  animation: gz-pop-in 160ms var(--ease-out, ease-out);
+}
+.ps-panel[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-panel {
+    animation: none;
+  }
+}
+.ps-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ps-chip {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.ps-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ps-control .segmented {
+  width: 100%;
+}
+.ps-control-label {
+  font-size: 13px;
+  color: var(--label-2);
+}
+.ps-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--label-2);
+}
+
+/* Hold-and-drag: the picked boxes glow in the accent colour until the finger lifts. */
+.gz-box.gz-picked {
+  box-shadow: inset 0 0 0 999px var(--gz-pick);
+}
+
+/* ---------- the Add passage screen ---------- */
+
+.pi-list {
+  padding: 4px 16px;
+}
+
+.pi-row {
+  padding: 8px 0;
+  border-top: 0.5px solid var(--separator);
+}
+.pi-row:first-child {
+  border-top: 0;
+}
+.pi-row-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.pi-para {
+  flex: none;
+  min-width: 22px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.pi-zh {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.pi-py {
+  display: block;
+  margin-left: 30px;
+  font-size: 14px;
+  color: var(--gz-pinyin);
+}
+.pi-en {
+  display: block;
+  margin-left: 30px;
+  font-size: 14px;
+  color: var(--label-2);
+}
+.pi-warn,
+.pi-err {
+  display: block;
+  margin-left: 30px;
+  font-size: 13px;
+  color: var(--orange);
+}
+.pi-err {
+  color: var(--red);
+}

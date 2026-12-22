@@ -1,0 +1,886 @@
+/* Hanzi Drill: the two Chinese fonts and the Chinese-specific pieces (recall cards, entry rows,
+   the list page, the import screen). Everything else comes from the shared design system. */
+
+@font-face {
+  font-family: 'Hanzi Kai';
+  src: url('../../fonts/ukai-cn.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanzi Print';
+  src: url('../../fonts/noto-sans-sc.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* KaiTi 楷体: the handwriting shape. Print 黑体: the shape on screens and phones. */
+.kai {
+  font-family: 'Hanzi Kai', 'Kaiti SC', 'STKaiti', 'AR PL UKai CN', 'KaiTi', serif;
+  font-weight: 400;
+}
+.print {
+  font-family: 'Hanzi Print', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  font-weight: 400;
+}
+
+/* ---------- recall card (reuses the flip card of mode-flashcard.css) ---------- */
+
+.rc-word {
+  max-width: 100%;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.rc-len-1 { font-size: 112px; }
+.rc-len-2 { font-size: 76px; }
+.rc-len-3 { font-size: 52px; }
+.rc-len-4 { font-size: 36px; }
+
+.rc-print {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: var(--label-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.rc-front-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--label-3);
+}
+
+.rc-pinyin {
+  font-size: 30px;
+  line-height: 1.25;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.rc-said { color: var(--accent); }
+
+.rc-meaning {
+  font-size: 21px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.rc-back-word {
+  font-size: 52px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.rc-back-print {
+  font-size: 18px;
+  color: var(--label-2);
+  letter-spacing: 0.06em;
+}
+.fc-back .rc-pinyin,
+.fc-back .rc-meaning {
+  text-align: left;
+}
+.rc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-top: 8px;
+}
+
+.rc-block {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--separator);
+}
+.rc-block-label {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--label-3);
+}
+.rc-example-zh {
+  font-size: 28px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.rc-ul {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 6px;
+}
+.rc-example-py {
+  margin-top: 2px;
+  font-size: 16px;
+  color: var(--label-2);
+}
+.rc-example-en {
+  margin-top: 2px;
+  font-size: 16px;
+}
+.rc-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rc-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.rc-part-zh { font-size: 30px; line-height: 1.1; }
+.rc-part-py { font-size: 13px; color: var(--label-2); }
+.rc-part-mean {
+  max-width: 120px;
+  font-size: 12px;
+  color: var(--label-3);
+  text-align: center;
+}
+.rc-unsure {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--orange-text);
+}
+
+/* ---------- entry rows (list page, import preview) ---------- */
+
+.ent .row-title { display: block; }
+.ent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.ent-zh {
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+}
+.ent-print {
+  font-size: 15px;
+  color: var(--label-3);
+}
+.ent-py { font-size: 16px; }
+.ent-mean {
+  display: block;
+  font-size: 15px;
+  color: var(--label-2);
+}
+.ent-ex {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--label-2);
+}
+.ent-ex .kai {
+  font-size: 19px;
+  color: var(--label);
+}
+.ent-status {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--label-3);
+}
+.ent-status.due { color: var(--orange-text); }
+.ent-warn {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--orange-text);
+}
+.ent-warn.red { color: var(--red-text); }
+.ent-part .row-main {
+  padding-left: 12px;
+  border-left: 2px solid var(--fill-2);
+}
+.ent-part .ent-zh { font-size: 24px; }
+.ent-part2 .row-main { margin-left: 22px; }
+
+/* A sentence is long: smaller characters so it fits. */
+.ent-sentence .ent-zh { font-size: 22px; }
+
+/* ---------- list page ---------- */
+
+.ld-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.ld-stage {
+  padding: 10px 6px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+.ld-stage-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.ld-stage-label {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--label-2);
+}
+/* The "what to practise" control on its own full-width line, so its labels are never cut. */
+.ld-scope {
+  display: block;
+  padding: 10px 16px 12px;
+}
+.ld-scope-title {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ld-scope .segmented { width: 100%; }
+
+/* ---------- import screen ---------- */
+
+.imp-actions {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.imp-actions .btn { flex: 1; }
+.imp-text {
+  min-height: 190px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.imp-label {
+  display: block;
+  margin: 16px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+.imp-notice {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-tint);
+  color: var(--accent-on-tint);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.imp-notice.warn {
+  background: rgba(255, 149, 0, 0.16);
+  color: var(--orange-text);
+}
+.imp-preview { margin-top: 16px; }
+
+/* ---------- stroke order: boxes, diagram, model ---------- */
+
+.sk-box {
+  position: relative;
+  flex: none;
+}
+.sk-box .sk-grid {
+  position: absolute;
+  inset: 0;
+}
+.sk-target {
+  position: absolute;
+  inset: 0;
+  touch-action: none; /* drawing must not scroll the page */
+}
+.sk-target svg { display: block; }
+.sk-diagram {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.sk-cell {
+  flex: none;
+  border-radius: 6px;
+  background: var(--card);
+}
+.sk-num {
+  font: 700 9px var(--font);
+  fill: #fff;
+}
+.sk-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--label-3);
+  text-align: center;
+}
+.rc-strokes,
+.rc-say { flex: none; }
+.rc-block-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rc-example-say {
+  width: 32px;
+  height: 32px;
+  margin: -6px 0;
+}
+/* The HSK dictionary's sentences on the word page, each with its speaker beside it. */
+.wd-ex + .wd-ex {
+  margin-top: 14px;
+}
+.wd-ex-zh {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.wd-ex-zh .rc-example-zh {
+  flex: 1;
+  min-width: 0;
+}
+.wd-ex-zh .rc-example-say {
+  flex: none;
+  margin: 4px 0 0;
+}
+
+/* ---------- typed pinyin card ---------- */
+
+.py {
+  padding: 16px 16px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+.py-word {
+  margin: 6px 0 2px;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.py .rc-print { margin-bottom: 4px; }
+.py .field {
+  width: 100%;
+  margin-top: 14px;
+  font-size: 22px;
+  text-align: center;
+}
+.py .field.right { border-color: var(--green); }
+.py .field.wrong { border-color: var(--red); }
+/* The tone bar sits in the practice footer, above Check, so it stays above the keyboard. */
+.pf-extra {
+  max-width: 640px;
+  margin: 0 auto 10px;
+}
+.py-tones {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.py-tone {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 46px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--label);
+  font: 600 22px var(--font);
+  cursor: pointer;
+}
+.py-tone:active { background: var(--fill-2); }
+
+/* With the keyboard up only a third of the screen is left: smaller characters, no label, no
+   print form, so the word, the field, the tone bar and Check all fit. */
+html.kb-open .py .rc-front-label,
+html.kb-open .py .rc-print {
+  display: none;
+}
+html.kb-open .py {
+  padding: 10px 14px 14px;
+}
+html.kb-open .py .py-word {
+  margin: 0;
+  font-size: min(60px, 14vw);
+}
+html.kb-open .py .field {
+  margin-top: 10px;
+}
+html.kb-open .practice-stage {
+  padding-top: 8px;
+}
+.py-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
+  margin-top: 12px;
+  font-size: 18px;
+}
+.py-answer-pinyin { font-weight: 600; }
+.py-answer-meaning { color: var(--label-2); }
+
+/* ---------- pick the characters card ---------- */
+
+.ch {
+  padding: 16px 16px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+.ch-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ch-hear {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+.ch-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.ch-tile {
+  min-height: 88px;
+  padding: 10px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ch-tile.long { font-size: 26px; }
+.ch-tile.sentence { font-size: 19px; }
+.ch-tile:active { background: var(--fill-2); }
+.ch-tile:disabled { opacity: 1; }
+.ch-tile.right { border-color: var(--green); }
+.ch-tile.wrong {
+  border-color: var(--red);
+  opacity: 0.75;
+}
+
+/* ---------- writing card ---------- */
+
+.wr {
+  padding: 16px 16px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.wr-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+.wr-boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.wr-active .sk-grid rect { stroke: var(--accent); }
+.wr-status {
+  min-height: 20px;
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--label-2);
+  text-align: center;
+}
+.wr-status.wrong { color: var(--red-text); }
+.wr-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+}
+.wr-answer {
+  margin-top: 14px;
+  text-align: center;
+}
+.wr-answer .kai {
+  font-size: 44px;
+  line-height: 1.15;
+}
+.wr-answer-sub {
+  margin-top: 4px;
+  font-size: 16px;
+  color: var(--label-2);
+}
+
+/* ---------- the word page (ui/word.js): how to write it, then the details ---------- */
+
+/* As tall as a sheet gets, so it never jumps when "Write it" (or another step) changes the
+   content. */
+.sheet.wd-sheet { height: calc(100% - var(--safe-top) - 24px); }
+.wd-boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  padding-top: 4px;
+}
+.wd-box {
+  border-radius: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* No drawing on the word page: a swipe that starts on a box scrolls the sheet. */
+.wd-box .sk-target { touch-action: manipulation; }
+.wd-box:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.wd-selected .sk-grid rect {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.wd-nodata {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--label-3);
+  border-radius: 6px;
+  color: var(--label-3);
+  line-height: 1;
+  cursor: default;
+}
+.wd-print {
+  margin-top: 6px;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: var(--label-2);
+  text-align: center;
+}
+.wd-char { margin-top: 12px; }
+.wd-char-title {
+  font-size: 15px;
+  color: var(--label-2);
+  text-align: center;
+}
+.wd-char-title .kai {
+  font-size: 24px;
+  color: var(--label);
+}
+.wd-diagram { margin-top: 8px; }
+.wd-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+.wd-write { margin-top: 14px; }
+.wd .sk-note { margin: 10px 0 0; }
+.wd-note {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: var(--label-2);
+  text-align: center;
+}
+.wd .rc-row { margin-top: 16px; }
+
+/* ---------- Write it (ui/drill.js): trace, from memory, copy, the whole word ---------- */
+
+.dr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.dr-top {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.dr-back {
+  flex: none;
+  margin-left: -10px;
+}
+.dr-rounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dr-round {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--label-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dr-round.now {
+  background: var(--accent-tint);
+  color: var(--accent-on-tint);
+}
+.dr-round.done { color: var(--green-text); }
+.dr-cue {
+  min-height: 76px;
+  margin-top: 12px;
+}
+.dr-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.dr-title .kai {
+  font-size: 28px;
+  font-weight: 400;
+}
+.dr-sub {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--label-2);
+}
+.dr-pinyin {
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.dr-syl {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.dr-meaning {
+  margin-top: 2px;
+  font-size: 17px;
+}
+.dr-stage {
+  width: 100%;
+  margin-top: 14px;
+}
+.dr-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+}
+.dr-row.with-model { align-items: center; }
+.dr-word {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dr-model {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.dr-model-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--label-3);
+}
+.dr-active .sk-grid rect { stroke: var(--accent); }
+.dr-status {
+  min-height: 22px;
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--label-2);
+}
+.dr-status[data-tone='wrong'] { color: var(--red-text); }
+.dr-status[data-tone='right'] { color: var(--green-text); }
+.dr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+.dr-done-word {
+  margin-top: 4px;
+  font-size: 56px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.dr-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 340px);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.dr-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  text-align: left;
+}
+.dr-result svg { flex: none; }
+.dr-result-text {
+  font-size: 16px;
+  font-weight: 600;
+}
+.dr-result.right .dr-result-text { color: var(--green-text); }
+.dr-result.close .dr-result-text { color: var(--orange-text); }
+.dr-result.wrong .dr-result-text { color: var(--red-text); }
+
+/* ---------- finding a word: the list page's search box, the Lists tab's word results ---------- */
+
+.ld-search { margin: 0 0 10px; }
+.ld-noresults { padding-top: 24px; }
+.lists-word-in {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label-3);
+}
+
+/* A missed word on the results screen: the row opens its word page, the speaker sits beside it. */
+.res-word { padding-top: 0; padding-bottom: 0; }
+.res-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  margin-left: -16px;
+  padding: 10px 0 10px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.res-open:active { background: var(--fill); }
+
+/* ---------- Fill the gap: the Chinese parts (the card itself is mode-cloze.css, Vocab Studio's, unchanged) ---------- */
+
+/* KaiTi has a single weight: a synthetic bold would smudge the strokes. */
+.cz-sentence.kai {
+  font-size: 28px;
+  line-height: 44px;
+  letter-spacing: 0.02em;
+}
+.cz-sentence.kai .cz-blank,
+.cz-sentence.kai .cz-was { font-weight: 400; }
+.gp-pinyin {
+  margin: 4px 0 0;
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 600;
+  color: var(--label);
+  animation: cz-in 280ms var(--ease-out);
+}
+.gp-english {
+  margin: 6px 0 0;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--label-2);
+}
+.gp-hint-py { font-weight: 600; }
+.cz-bank .chip.kai {
+  min-width: 64px;
+  font-size: 26px;
+  font-weight: 400;
+}
+.cz-word-text.kai {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 400;
+}
+.gp-word-py { font-size: 17px; }
+.cz-word .gp-strokes { flex: none; margin-right: -8px; }
+.cz-word .cz-speak { margin-right: 0; }
+.cz-head .gp-say { flex: none; margin: -11px -10px -11px 0; }
+
+/* ---------- Match the meanings ---------- */
+
+/* The mode's colour on the list page: no other mode uses it. */
+:root { --brown: #a2845e; }
+
+.mt {
+  padding: 16px 12px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+.mt-help {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--label-2);
+}
+/* Two columns in one grid, so a word and the meaning beside it always share a row's height. */
+.mt-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.mt-board.sorted { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.mt-cell {
+  min-height: 56px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--label);
+  font-size: 16px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 160ms linear, border-color 160ms linear;
+}
+.mt-cell:active { background: var(--fill-2); }
+.mt-word {
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+}
+.mt-word.long { font-size: 24px; }
+.mt-word.sentence { font-size: 19px; letter-spacing: 0; }
+.mt-py { font-size: 14px; line-height: 18px; color: var(--label-2); }
+.mt-cell.selected { border-color: var(--accent); background: var(--accent-tint); }
+.mt-cell.matched { border-color: var(--green); background: var(--green-tint); cursor: default; }
+.mt-cell.wrong { border-color: var(--red); background: var(--red-tint); }
+.mt-cell.missed { border-color: var(--orange); background: var(--orange-tint); }
+.mt-board.sorted .mt-cell { cursor: pointer; }
+.mt-say { align-self: center; flex: none; }
