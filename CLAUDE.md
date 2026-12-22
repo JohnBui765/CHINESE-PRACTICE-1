@@ -548,7 +548,9 @@ drag across characters to hear them; five stroke speeds (0.25×, 0.5×, 1×, 1.5
   `stopPropagation`, then the next click is cancelled), Escape too; opening it closes the
   pop-up. The scrolling part has 88 px more room at the bottom so the button never covers the
   last row. A long press runs `entryForChar` and `showWord`; … menu: Edit passage, Save as .txt file (`toPassageText`, which
-  Hanzi Grid reads), Delete passage).
+  Hanzi Grid reads), Delete passage). A saved text with no sentences (a word list without `= `
+  lines, saved before December 2026) shows a note with the button Open the text, never an empty
+  page, and its .txt file is the text as pasted.
 - **Not built:** Hanzi Grid's prompts here (the owner uses Hanzi Grid's), a PDF, practising a
   passage, a read-along Play for the whole passage (offered, kept for later). Not verified on the
   owner's iPhone: the layout at 19-point boxes, tap and long press with a finger, the pop-up's

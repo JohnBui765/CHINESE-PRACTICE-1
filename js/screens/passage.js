@@ -261,7 +261,22 @@ export default async function create(params, ctx = {}) {
     cols.setValue(columns);
     speed.setValue(speedOf());
     if (reading.active) reading.stop();
-    grid = gaozhiGrid(gaozhiRows(passage, columns), { columns, showPinyin, compare, translation, englishOf: (i) => sentenceOf(passage, i).meaning });
+    const rows = gaozhiRows(passage, columns);
+    if (!rows.length) {
+      // Saved before word lists were recognised: no sentences to lay out, but the text is kept.
+      grid = null;
+      gridHost.replaceChildren(
+        emptyState({
+          icon: 'quote',
+          title: 'No sentences to lay out',
+          message: 'This text may be a word list without example sentences (“= ” lines). It is still saved.',
+          action: { label: 'Open the text', onTap: () => push('passage-import', { passageId: record.id }, { modal: true }) },
+        }),
+      );
+      setChips();
+      return;
+    }
+    grid = gaozhiGrid(rows, { columns, showPinyin, compare, translation, englishOf: (i) => sentenceOf(passage, i).meaning });
     gridHost.replaceChildren(grid.el);
     setChips();
   }
@@ -295,9 +310,10 @@ export default async function create(params, ctx = {}) {
     }
   }
 
-  // In Hanzi Grid's passage format, so its Passage tab can open it too.
+  // In Hanzi Grid's passage format, so its Passage tab can open it too. A text without sentences
+  // is saved as it was pasted, so nothing of it is missing from the file.
   function exportPassage() {
-    const text = toPassageText(passage);
+    const text = passage.sentences.length ? toPassageText(passage) : record.rawText;
     saveFile(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${safeFileName(record.name || 'passage')}.txt`).catch((err) => {
       console.error(err);
       toast('Could not save the file.', { icon: 'xCircle', tone: 'red' });

@@ -603,6 +603,24 @@ try {
   await page.locator('.nav-back').first().click();
   await idle();
   assert.equal(await page.locator('.passages-screen .ps-row').count(), 1);
+  // A saved word list without example sentences has nothing to lay out: its page says so (never an
+  // empty page), and the button opens the text.
+  await page.evaluate(async () => {
+    const store = await import(new URL('js/data/store.js', document.baseURI).href);
+    await store.savePassage({ id: 'e2e-words', name: 'Words only', rawText: '# Bài 5\n女朋友 | nǚ péngyou | girlfriend\n哪 | nǎ | which' });
+  });
+  await page.locator('.passages-screen .ps-row', { hasText: 'Words only' }).click();
+  await idle();
+  await page.locator('.passage-screen').getByText('No sentences to lay out').waitFor();
+  await page.locator('.passage-screen').getByRole('button', { name: 'Open the text' }).click();
+  await idle();
+  assert.match(await page.locator('.imp-text').inputValue(), /女朋友 \| nǚ péngyou/);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await idle();
+  await page.locator('.passage-screen .nav-back').click();
+  await idle();
+  await page.evaluate(async () => (await import(new URL('js/data/store.js', document.baseURI).href)).deletePassage('e2e-words'));
+  await page.waitForFunction(() => document.querySelectorAll('.passages-screen .ps-row').length === 1);
 
   await page.locator('.screen:not(.covered) .tabbar').getByText('Lists').click();
   await idle();
