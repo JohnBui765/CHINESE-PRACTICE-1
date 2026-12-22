@@ -5,6 +5,7 @@ import { openDatabase, loadSettings, settings, onChange } from './data/store.js'
 import { charSets } from './data/chars.js';
 import { chineseVoices, unlock as unlockSpeech } from './ui/speech.js';
 import { toast } from './ui/components.js';
+import { applyKaiFont } from './ui/kai-font.js';
 import { registerScreens } from './screens/index.js';
 import { recoverSnapshot } from './screens/practice/session.js';
 
@@ -85,9 +86,14 @@ async function boot() {
   await openDatabase();
   await loadSettings();
   applyTheme(settings().theme);
+  applyKaiFont(settings().kaiFont); // the handwriting font: KaiTi when the device has it (not awaited)
   onChange(({ store, key, value }) => {
     if (store === 'settings' && key === 'theme') applyTheme(value);
-    if (store === 'all') applyTheme(settings().theme);
+    if (store === 'settings' && key === 'kaiFont') applyKaiFont(value);
+    if (store === 'all') {
+      applyTheme(settings().theme);
+      applyKaiFont(settings().kaiFont);
+    }
   });
   charSets(); // start loading the character lists; the screens await them when needed
   chineseVoices(); // start loading the voice list

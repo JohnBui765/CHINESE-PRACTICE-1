@@ -7,6 +7,7 @@ import { resetTo } from '../ui/router.js';
 import { chineseVoices, allVoicesRaw, speak, supported as speechSupported, voiceQuality, voiceName, voiceRegion, currentVoice, QUALITY_LABEL, isChinese } from '../ui/speech.js';
 import { copyText } from '../ui/clipboard.js';
 import * as store from '../data/store.js';
+import { KAI_FONTS, applyKaiFont, fontStatus } from '../ui/kai-font.js';
 import { SCOPES } from './practice/session.js';
 
 export const VERSION = '0.3';
@@ -250,6 +251,18 @@ export default async function create() {
 
   const set = (key) => (value) => store.setSetting(key, value);
 
+  // The handwriting font: KaiTi (Windows) or the backup. The note says which one is in use and why.
+  const fontNote = h('span', null, fontStatus().text);
+  const showFont = (status) => {
+    fontNote.textContent = status.text;
+    fontNote.classList.toggle('settings-warn', status.choice === 'kaiti' && status.using !== 'kaiti');
+  };
+  applyKaiFont(store.settings().kaiFont).then(showFont);
+  const pickFont = async (value) => {
+    await store.setSetting('kaiFont', value);
+    showFont(await applyKaiFont(value));
+  };
+
   const storageRowDetail = h('span', null, '…');
   store.storageStatus().then((x) => {
     storageRowDetail.textContent = x.durable ? `${formatBytes(x.usage)}${x.persistent ? ' · protected' : ''}` : 'Temporary';
@@ -313,6 +326,11 @@ export default async function create() {
     section({
       header: 'Appearance',
       children: [stackedRow('Theme', segmented({ options: [{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], value: st.theme, onChange: set('theme') }))],
+    }),
+    section({
+      header: 'Handwriting font',
+      footer: fontNote,
+      children: [stackedRow(h('span', null, 'The ', h('span', { class: 'kai' }, '楷体'), ' font everywhere'), segmented({ options: KAI_FONTS, value: st.kaiFont, onChange: pickFont, ariaLabel: 'Handwriting font' }))],
     }),
     section({
       header: 'Backup',

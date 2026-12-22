@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   autoSpeak: true, // say the word when the answer is shown
   passageColumns: 18, // Passages tab: boxes per row (15, 18 or 20, as on Hanzi Grid's 12, 10 and 8.5 mm PDFs)
   passageSpeed: 'normal', // Passages tab: how fast the pop-up writes a character ('slowest' 0.25×, 'slow' 0.5×, 'normal', 'quick' 1.5×, 'fast' 2×)
+  kaiFont: 'kaiti', // the handwriting font: 'kaiti' (Windows' KaiTi, when the device has it) or 'ukai' (the backup)
 });
 
 const APP_ID = 'chinese-practice-1';

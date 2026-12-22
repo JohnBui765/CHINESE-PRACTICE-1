@@ -55,10 +55,12 @@ app can be copied to the other:
 - From **Hanzi Grid** (its tab 3, Passage 稿纸, commit d5cf64d of 2026-12-17): `js/core/grid/`
   (`passage.js`, `extract.js`, `pinyin.js`, `layout.js`, `parts-of-speech.js`), **unchanged**, so
   a fix there can be copied here. Since then both apps' `passage.js` got the same word-list
-  reader (December 2026): a word list with example sentences (`= ` lines, like Bài 12) reads as
-  a passage of those sentences, each once, one paragraph per word (`fromWordList`; Hanzi Grid's
-  `docs/passage-tab.md` §7). A saved passage is read again from its `rawText`, so a word list
-  saved before this shows its pinyin now. They are newer than `js/core/extract.js` (which the lists use and
+  reader (December 2026, `fromWordList`; Hanzi Grid's `docs/passage-tab.md` §7). A saved passage is read again from its `rawText`, so a word list
+  saved before this shows its pinyin now. Later the same day the owner chose a **second way**
+  to show a word list instead: every line of the file (word, `= ` sentences, `> ` parts) is its
+  own row, in order, repeats kept, with its own pinyin (as said: `yǒu → yóu`) and English; a word
+  after 2 indent boxes (with the speaker), its lines after 4. Passage files and plain text are
+  shown the first way, as before. The count reads "73 lines" (`countsLabel`). They are newer than `js/core/extract.js` (which the lists use and
   which was not touched); only the Passages tab imports `js/core/grid/`. `layoutPassage` (the PDF)
   is in the copy but not used.
 - New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
@@ -590,6 +592,18 @@ The same two subsets as Hanzi Grid, copied unchanged (full subsets, the owner's 
 `'Hanzi Kai'` / `'Hanzi Print'`, classes `.kai` / `.print` (`css/screens/hanzi.css`). Characters
 missing from the fonts are flagged red on the list page (`data/font-chars.txt`), characters not
 among the 3,500 common ones orange (`data/common3500.txt`).
+
+**Two handwriting fonts, as on Hanzi Grid** (December 2026, the owner's decision; setting
+`kaiFont`, Settings → Handwriting font): `kaiti` (default) = Windows' own KaiTi 楷体, used from
+the computer by name (`FontFace` with `local('KaiTi')`, `local('楷体')`, `local('KaiTi_GB2312')`,
+family `CP KaiTi`); `ukai` = the backup UKai above. KaiTi is **never copied** into the repo or the
+app (Microsoft's licence). This app only draws on screen, so it needs no Local Font Access and no
+permission (Hanzi Grid reads the bytes because it embeds the font in PDFs). `js/ui/kai-font.js`
+sets the CSS variable `--kai-family`, which `.kai` uses, so every handwriting text follows the
+pick (Passages grid and pop-up, word page, cards, Families…); Hanzi Writer's stroke drawings are
+not a font and don't change. Devices without KaiTi (iPhone, iPad, Mac, Android) use the backup,
+and the Settings note says so in words; the app never switches quietly. The backup draws 7
+characters in the older Taiwan form (真 as 眞, also 慎 填 嗔 瞋 稹 滇). Tests: `tests/unit/kaifont.test.js`.
 
 ## Data model
 

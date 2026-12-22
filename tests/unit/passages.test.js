@@ -356,34 +356,37 @@ test('passages are stored, backed up and restored', async () => {
   assert.equal(store.settings().passageSpeed, 'normal');
 });
 
-test('a word list with example sentences: its "= " lines, one paragraph per word (Bài 12)', async () => {
+test('a word list, the second way: every line its own row with its own pinyin (Bài 12)', async () => {
   const text = await readFile(new URL('../fixtures/bai12_wordlist.txt', import.meta.url), 'utf8');
   const p = readPassage(text, 'Bai_12');
   assert.equal(p.fromWordList, true);
-  assert.equal(p.wordList, false);
   assert.equal(p.plain, false);
   assert.equal(p.name, 'Bài 12');
   assert.equal(p.title, null);
-  assert.equal(p.sentences.length, 24, '29 "= " lines, 5 of them repeats');
-  assert.deepEqual(p.sentences.slice(0, 3).map((s) => [s.paragraph, s.text, s.pinyin]), [
-    [1, '今天天气怎么样？冷吗？', 'Jīntiān tiānqì zěnmeyàng? Lěng ma?'],
-    [1, '我们在中国玩了三天。', 'Wǒmen zài Zhōngguó wán le sān tiān.'],
-    [2, '这里的天气非常热。', 'Zhèli de tiānqì fēicháng rè.'],
+  assert.equal(p.sentences.length, 73, 'every line, repeats kept');
+  assert.deepEqual(p.sentences.slice(0, 3).map((s) => [s.paragraph, s.kind, s.text, s.pinyin, s.meaning]), [
+    [1, 'word', '天气', 'tiānqì', 'weather'],
+    [2, 'example', '今天天气怎么样？冷吗？', 'Jīntiān tiānqì zěnmeyàng? Lěng ma?', "How's the weather today? Is it cold?"],
+    [3, 'part', '天', 'tiān', 'day; sky'],
   ]);
-  assert.equal(p.sentences[0].meaning, "How's the weather today? Is it cold?");
-  assert.ok(!p.sentences.some((s) => s.text.includes('；')), 'no "day; sky" rows');
-  assert.equal(passageCounts(p).paragraphs, 20);
-  // Every box of every sentence gets its pinyin (Show pinyin works), and Translation has English.
+  assert.ok(p.sentences.every((s) => !/[a-z；]/i.test(s.text)), 'no English in the boxes (no 天；)');
+  assert.equal(countsLabel(p).split(' · ')[0], '73 lines');
+  // Each line starts its own row (indent 2 for a word, 4 under it) and every character has its
+  // pinyin: Show pinyin works, 有 shows yóu (as said), 儿 shows r.
   const rows = gaozhiRows(p, 18);
+  assert.equal(rows.filter((r) => r.paragraph !== null).length, 73, 'a speaker on every line');
+  assert.deepEqual(rows[0].cells.slice(0, 4).map((c) => [c.kind, c.ch, c.pinyin]), [['indent', '', ''], ['indent', '', ''], ['char', '天', 'tiān'], ['char', '气', 'qì']]);
+  assert.equal(rows[1].cells.filter((c) => c.kind === 'indent').length, 4);
   assert.ok(rows.every((r) => r.cells.every((c) => c.kind !== 'char' || c.pinyin)), 'every character has pinyin');
+  const youRow = rows.find((r) => r.cells.some((c) => c.ch === '有') && r.cells.filter((c) => c.kind === 'char').length === 1);
+  assert.equal(youRow.cells.find((c) => c.ch === '有').pinyin, 'yóu');
   assert.ok(p.sentences.every((s) => s.meaning));
   assert.deepEqual(canSave(p, checksFor(p, null)), { ok: true, reason: '' });
   assert.deepEqual(readPassage(toPassageText(p), 'x').sentences, p.sentences);
 });
 
-test('a word list without example sentences is not a passage', () => {
-  const p = readPassage('# Bài 5\n女朋友 | nǚ péngyou | n. | girlfriend\n哪 | nǎ | pron. | which', 'x');
-  assert.equal(p.wordList, true);
-  assert.equal(p.sentences.length, 0);
+test('a passage and plain text are still read the first way', () => {
   assert.equal(readPassage(DIALOGUE, 'x').fromWordList, false);
+  assert.equal(countsLabel(readPassage(DIALOGUE, 'x')), '3 paragraphs · 44 boxes');
+  assert.equal(readPassage('王方：你好！\n李明：二十块。', 'x').fromWordList, false);
 });

@@ -135,7 +135,7 @@ export default async function create(params) {
       if (result.continueFrom) items.push(notice(`The AI’s answer is not finished (continue from paragraph ${result.continueFrom}). Type “continue” in the AI chat and paste the next part under this one.`, true));
       if (result.nothing) items.push(notice(`The AI found nothing to copy: ${result.nothing}`, true));
       if (result.echoedExample) items.push(notice('This is the prompt’s own format example, not a reply.', true));
-      if (result.wordList) items.push(notice('This looks like a word list without example sentences (“= ” lines), so there is nothing to lay out. Add it on the Lists tab instead.', true));
+      if (result.wordList) items.push(notice('This looks like a word list: add it on the Lists tab instead.', true));
       for (const n of result.notices || []) items.push(notice(n));
       for (const e of checks.errors) items.push(notice(e, true));
       if (result.title) rows.push(lineRow({ label: '#', text: result.title.text, pinyin: result.title.pinyin, meaning: result.title.meaning, ...checks.title }));

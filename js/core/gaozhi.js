@@ -83,10 +83,12 @@ export function passageCounts(passage) {
   };
 }
 
-// "3 paragraphs · 152 boxes"
+// "3 paragraphs · 152 boxes" ("73 lines · …" for a word list)
 export function countsLabel(passage) {
   const c = passageCounts(passage);
-  const paragraphs = `${c.paragraphs} ${c.paragraphs === 1 ? 'paragraph' : 'paragraphs'}`;
+  // A word list (Hanzi Grid's second way) has one row per line of the file: "73 lines".
+  const unit = passage.fromWordList ? 'line' : 'paragraph';
+  const paragraphs = `${c.paragraphs} ${unit}${c.paragraphs === 1 ? '' : 's'}`;
   const boxes = `${c.boxes} ${c.boxes === 1 ? 'box' : 'boxes'}`;
   return `${paragraphs} · ${boxes}`;
 }

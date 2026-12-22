@@ -12,9 +12,13 @@
   font-display: swap;
 }
 
-/* KaiTi 楷体: the handwriting shape. Print 黑体: the shape on screens and phones. */
+/* KaiTi 楷体: the handwriting shape. Print 黑体: the shape on screens and phones.
+   --kai-family is set by js/ui/kai-font.js: Windows' KaiTi, or the backup UKai (Settings). */
+:root {
+  --kai-family: 'Hanzi Kai', serif;
+}
 .kai {
-  font-family: 'Hanzi Kai', 'Kaiti SC', 'STKaiti', 'AR PL UKai CN', 'KaiTi', serif;
+  font-family: var(--kai-family);
   font-weight: 400;
 }
 .print {
