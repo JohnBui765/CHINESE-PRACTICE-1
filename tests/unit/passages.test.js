@@ -355,3 +355,35 @@ test('passages are stored, backed up and restored', async () => {
   assert.equal(store.settings().passageColumns, 18);
   assert.equal(store.settings().passageSpeed, 'normal');
 });
+
+test('a word list with example sentences: its "= " lines, one paragraph per word (Bài 12)', async () => {
+  const text = await readFile(new URL('../fixtures/bai12_wordlist.txt', import.meta.url), 'utf8');
+  const p = readPassage(text, 'Bai_12');
+  assert.equal(p.fromWordList, true);
+  assert.equal(p.wordList, false);
+  assert.equal(p.plain, false);
+  assert.equal(p.name, 'Bài 12');
+  assert.equal(p.title, null);
+  assert.equal(p.sentences.length, 24, '29 "= " lines, 5 of them repeats');
+  assert.deepEqual(p.sentences.slice(0, 3).map((s) => [s.paragraph, s.text, s.pinyin]), [
+    [1, '今天天气怎么样？冷吗？', 'Jīntiān tiānqì zěnmeyàng? Lěng ma?'],
+    [1, '我们在中国玩了三天。', 'Wǒmen zài Zhōngguó wán le sān tiān.'],
+    [2, '这里的天气非常热。', 'Zhèli de tiānqì fēicháng rè.'],
+  ]);
+  assert.equal(p.sentences[0].meaning, "How's the weather today? Is it cold?");
+  assert.ok(!p.sentences.some((s) => s.text.includes('；')), 'no "day; sky" rows');
+  assert.equal(passageCounts(p).paragraphs, 20);
+  // Every box of every sentence gets its pinyin (Show pinyin works), and Translation has English.
+  const rows = gaozhiRows(p, 18);
+  assert.ok(rows.every((r) => r.cells.every((c) => c.kind !== 'char' || c.pinyin)), 'every character has pinyin');
+  assert.ok(p.sentences.every((s) => s.meaning));
+  assert.deepEqual(canSave(p, checksFor(p, null)), { ok: true, reason: '' });
+  assert.deepEqual(readPassage(toPassageText(p), 'x').sentences, p.sentences);
+});
+
+test('a word list without example sentences is not a passage', () => {
+  const p = readPassage('# Bài 5\n女朋友 | nǚ péngyou | n. | girlfriend\n哪 | nǎ | pron. | which', 'x');
+  assert.equal(p.wordList, true);
+  assert.equal(p.sentences.length, 0);
+  assert.equal(readPassage(DIALOGUE, 'x').fromWordList, false);
+});

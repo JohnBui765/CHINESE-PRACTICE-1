@@ -54,7 +54,11 @@ app can be copied to the other:
   fonts, licences), `prompts/`, their tests and fixtures. Unchanged.
 - From **Hanzi Grid** (its tab 3, Passage 稿纸, commit d5cf64d of 2026-12-17): `js/core/grid/`
   (`passage.js`, `extract.js`, `pinyin.js`, `layout.js`, `parts-of-speech.js`), **unchanged**, so
-  a fix there can be copied here. They are newer than `js/core/extract.js` (which the lists use and
+  a fix there can be copied here. Since then both apps' `passage.js` got the same word-list
+  reader (December 2026): a word list with example sentences (`= ` lines, like Bài 12) reads as
+  a passage of those sentences, each once, one paragraph per word (`fromWordList`; Hanzi Grid's
+  `docs/passage-tab.md` §7). A saved passage is read again from its `rawText`, so a word list
+  saved before this shows its pinyin now. They are newer than `js/core/extract.js` (which the lists use and
   which was not touched); only the Passages tab imports `js/core/grid/`. `layoutPassage` (the PDF)
   is in the copy but not used.
 - New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
@@ -534,7 +538,7 @@ drag across characters to hear them; five stroke speeds (0.25×, 0.5×, 1×, 1.5
   pairs. The Pinyin chip is off while Compare is on.
 - **Screens:** tab `passages` (every passage, newest first; + and the empty state open
   `passage-import`); `passage-import` (modal: Paste, Open file…, the text, the name from the `#`
-  line, Hanzi Grid's notices and check list, Save · counts; a draft kept 24 h under
+  line, Hanzi Grid's notices and check list; a passage reply, plain Chinese text or a word list with `= ` example sentences, Save · counts; a draft kept 24 h under
   `chinese-practice-1.passage.draft.<id|new>`); `passage` (`{ passageId }`: the grid, and the
   corner button `.ps-fab` (48 px, `--safe-bottom` + 14 px from the bottom, on the screen, not in
   the scrolling part, `CONTROLS_ICON`; class `lit` = accent while Pinyin, Compare or Translation
