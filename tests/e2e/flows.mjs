@@ -587,11 +587,13 @@ try {
   await panelOpen(false);
   await page.waitForFunction((sel) => document.querySelector('.passage-screen .gz-row').querySelectorAll(sel).length === 15, KAI);
   assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 1, 'the pinyin stays shown');
-  // Sound and translation: a tap on the 。 box reads its sentence (no pop-up); the indent holds a
-  // speaker; Translation shows each sentence's English under the row where it ends.
+  // Sound and translation: a tap on the 。 box reads its sentence (no pop-up); no speaker icon
+  // anywhere (the yellow indent boxes read the paragraph); Translation shows each sentence's
+  // English under the row where it ends.
   await page.locator(`.passage-screen ${KAI}.gz-mark[data-say="1"]`).last().click();
   assert.equal(await page.locator('.passage-screen .gz-pop:not([hidden])').count(), 0, 'a punctuation box reads, it does not pop up');
-  assert.equal(await page.locator('.passage-screen .gz-spk').count(), 2, 'a speaker in each paragraph');
+  assert.equal(await page.locator('.passage-screen .gz-spk').count(), 0, 'no speaker icon');
+  assert.equal(await page.locator(`.passage-screen ${KAI}.gz-indent[data-para]`).count(), 4, 'the yellow indent boxes read the paragraph');
   assert.equal(await page.locator('.passage-screen .gz-tr').first().isVisible(), false);
   await panelChip('Translation');
   await panelOpen(false);
@@ -603,24 +605,80 @@ try {
   await page.locator('.nav-back').first().click();
   await idle();
   assert.equal(await page.locator('.passages-screen .ps-row').count(), 1);
-  // A saved word list without example sentences has nothing to lay out: its page says so (never an
-  // empty page), and the button opens the text.
+  // A word list saved before the Passage · Word list choice (no kind) opens as word cards; one
+  // without example sentences has just its words.
   await page.evaluate(async () => {
     const store = await import(new URL('js/data/store.js', document.baseURI).href);
     await store.savePassage({ id: 'e2e-words', name: 'Words only', rawText: '# Bài 5\n女朋友 | nǚ péngyou | girlfriend\n哪 | nǎ | which' });
   });
   await page.locator('.passages-screen .ps-row', { hasText: 'Words only' }).click();
   await idle();
-  await page.locator('.passage-screen').getByText('No sentences to lay out').waitFor();
-  await page.locator('.passage-screen').getByRole('button', { name: 'Open the text' }).click();
-  await idle();
-  assert.match(await page.locator('.imp-text').inputValue(), /女朋友 \| nǚ péngyou/);
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await idle();
+  await page.locator('.passage-screen .wl-card').first().waitFor();
+  assert.equal(await page.locator('.passage-screen .wl-card').count(), 2);
+  assert.equal(await page.locator('.passage-screen .wl-strip').count(), 0);
   await page.locator('.passage-screen .nav-back').click();
   await idle();
   await page.evaluate(async () => (await import(new URL('js/data/store.js', document.baseURI).href)).deletePassage('e2e-words'));
   await page.waitForFunction(() => document.querySelectorAll('.passages-screen .ps-row').length === 1);
+
+  // 4m. A word list: choose Word list first, paste Bài 12: one card per word (24), the word in
+  // large boxes after a yellow box, its characters as tiles, each "= " sentence on a strip with
+  // the word's characters in grey; pinyin and meanings hidden until Pinyin / Translation is on;
+  // a long press on a card's word opens its page from the file; a drag stays in its sentence.
+  await page.getByRole('button', { name: 'Add a passage' }).first().click();
+  await idle();
+  await page.locator('.pi-kind .segmented button', { hasText: 'Word list' }).click();
+  await page.locator('.imp-text').fill(await readFile(new URL('tests/fixtures/bai12_wordlist.txt', root), 'utf8'));
+  await page.getByRole('button', { name: /^Save · 24 words · 29 sentences/ }).click();
+  await idle();
+  await page.locator('.passage-screen .wl-card').first().waitFor();
+  assert.equal(await page.locator('.passage-screen .wl-card').count(), 24);
+  const card1 = page.locator('.passage-screen .wl-card').first();
+  assert.deepEqual(await card1.locator(`.wl-head ${KAI}`).evaluateAll((b) => b.map((x) => (x.classList.contains('gz-indent') ? '▒' : x.textContent))), ['▒', '天', '气']);
+  assert.deepEqual(await card1.locator(`.wl-parts ${KAI}`).allTextContents(), ['天', '气']);
+  assert.equal(await card1.locator('.wl-strip').count(), 2);
+  assert.deepEqual(await card1.locator(`.wl-strip ${KAI}.gz-focus`).allTextContents(), ['天', '气', '天']);
+  assert.equal(await card1.locator('.wl-py').first().isVisible(), false, 'pinyin hidden at first');
+  assert.equal(await card1.locator('.wl-mean').first().isVisible(), false, 'meaning hidden at first');
+  assert.equal(await page.locator('.passage-screen .gz-spk').count(), 0, 'no speaker icon');
+  await page.screenshot({ path: shot('30-word-cards.png') });
+  await panelChip('Pinyin');
+  await panelChip('Translation');
+  await panelOpen(false);
+  assert.equal(await card1.locator('.wl-head .wl-py').textContent(), 'tiānqì');
+  assert.equal(await card1.locator('.wl-head .wl-mean').isVisible(), true);
+  await page.screenshot({ path: shot('31-word-cards-pinyin.png') });
+  await panelChip('Pinyin');
+  await panelChip('Translation');
+  await panelOpen(false);
+  // A tap on the head's yellow box reads the word (no pop-up).
+  await card1.locator(`.wl-head ${KAI}.gz-indent`).click();
+  assert.equal(await page.locator('.passage-screen .gz-pop:not([hidden])').count(), 0);
+  // A long press on the word: its page from the file (weather, its characters 天 and 气).
+  const headBox = await card1.locator(`.wl-head ${KAI}[data-ch="天"]`).boundingBox();
+  await page.mouse.move(headBox.x + headBox.width / 2, headBox.y + headBox.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await page.locator('.wd-sheet .wd-box[data-char="气"]').waitFor();
+  assert.match(await page.locator('.wd-sheet').textContent(), /weather/);
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Close' }).last().click();
+  await page.waitForTimeout(500);
+  // A drag from the first sentence onto the second stays in the first.
+  const s1 = card1.locator('.wl-strip').first();
+  const a = await s1.locator(`${KAI}[data-ch="今"]`).boundingBox();
+  const b = await card1.locator('.wl-strip').nth(1).locator(`${KAI}[data-ch="国"]`).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
+  assert.equal(await card1.locator('.wl-strip').nth(1).locator('.gz-picked').count(), 0, 'the drag stays in its sentence');
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await page.locator('.passage-screen .nav-back').click();
+  await idle();
+  assert.equal(await page.locator('.passages-screen .ps-row').count(), 2);
 
   await page.locator('.screen:not(.covered) .tabbar').getByText('Lists').click();
   await idle();

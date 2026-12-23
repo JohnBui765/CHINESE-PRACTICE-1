@@ -370,11 +370,11 @@ test('a word list, the second way: every line its own row with its own pinyin (B
     [3, 'part', '天', 'tiān', 'day; sky'],
   ]);
   assert.ok(p.sentences.every((s) => !/[a-z；]/i.test(s.text)), 'no English in the boxes (no 天；)');
-  assert.equal(countsLabel(p).split(' · ')[0], '73 lines');
+  assert.equal(countsLabel(p), '24 words · 29 sentences');
   // Each line starts its own row (indent 2 for a word, 4 under it) and every character has its
   // pinyin: Show pinyin works, 有 shows yóu (as said), 儿 shows r.
   const rows = gaozhiRows(p, 18);
-  assert.equal(rows.filter((r) => r.paragraph !== null).length, 73, 'a speaker on every line');
+  assert.equal(rows.filter((r) => r.paragraph !== null).length, 73, 'a sound button (the yellow indent) on every line');
   assert.deepEqual(rows[0].cells.slice(0, 4).map((c) => [c.kind, c.ch, c.pinyin]), [['indent', '', ''], ['indent', '', ''], ['char', '天', 'tiān'], ['char', '气', 'qì']]);
   assert.equal(rows[1].cells.filter((c) => c.kind === 'indent').length, 4);
   assert.ok(rows.every((r) => r.cells.every((c) => c.kind !== 'char' || c.pinyin)), 'every character has pinyin');

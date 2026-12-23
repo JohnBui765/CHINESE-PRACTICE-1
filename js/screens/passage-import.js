@@ -1,10 +1,13 @@
 // "Add a passage" / "Edit passage" full-screen modal: paste a passage in Hanzi Grid's passage
 // format (or any Chinese text), or open a .txt file, check it, save.
+// First the owner chooses what is added (2026-12-23): a Passage (shown on 稿纸) or a Word list
+// (word | pinyin | meaning lines with "= " sentences and "> " parts, shown as one card per word).
+// The choice is saved with it as `kind` ('passage' or 'wordlist').
 // params: {} for a new passage, { passageId } to edit one.
 // The reading and the checks are Hanzi Grid's own (js/core/grid/passage.js), so the same text
 // gives the same title, sentences and warnings as on Hanzi Grid's Passage tab.
 import { h } from '../ui/dom.js';
-import { screen, section, button, textArea, textField, emptyState, toast } from '../ui/components.js';
+import { screen, section, button, textArea, textField, emptyState, toast, segmented } from '../ui/components.js';
 import { pop, push } from '../ui/router.js';
 import { readText as readClipboard } from '../ui/clipboard.js';
 import { pickFile, readTextFile } from '../ui/files.js';
@@ -12,12 +15,21 @@ import { keepVisible } from '../ui/viewport.js';
 import * as store from '../data/store.js';
 import { charSets } from '../data/chars.js';
 import { readPassage, checksFor, canSave, countsLabel } from '../core/gaozhi.js';
+import { viewOf } from '../core/wordcards.js';
 import { uid, debounce } from '../core/util.js';
 
 const PREVIEW_DELAY = 200;
 const DRAFT_DELAY = 250;
 const DRAFT_TTL = 24 * 60 * 60 * 1000;
 const draftKey = (id) => `chinese-practice-1.passage.draft.${id || 'new'}`;
+
+// A word list in Hanzi Grid's lesson format.
+const WORD_LIST_PLACEHOLDER =
+  '# Bài 12\n天气 | tiānqì | weather\n= 今天天气怎么样？ | Jīntiān tiānqì zěnmeyàng? | How’s the weather today?\n> 天 | tiān | day; sky\n> 气 | qì | air';
+const INTRO = {
+  passage: 'Paste the reply to one of Hanzi Grid’s passage prompts, or any Chinese text (each line a paragraph).',
+  wordlist: 'Paste or open a word list: “word | pinyin | meaning” lines, each with its “= ” example sentences and its “> ” characters. Each word gets its own card.',
+};
 
 // Hanzi Grid's reply format (its prompts' format example).
 const PLACEHOLDER =
@@ -60,6 +72,13 @@ export default async function create(params) {
   let nameTouched = !!editing || !!draft?.nameTouched;
   let fallbackName = 'Untitled';
   let result = null;
+  // What is added: the draft's choice, the saved one, or (saved before the choice existed)
+  // what the text reads as.
+  let kind =
+    draft?.kind ||
+    editing?.kind ||
+    (editing && viewOf(undefined, readPassage(editing.rawText, editing.name)) === 'cards' ? 'wordlist' : 'passage');
+  const savedKind = draft?.kind ? null : kind; // the choice as it was when the screen opened
 
   const ta = textArea({
     value: draft?.text ?? editing?.rawText ?? '',
@@ -83,6 +102,16 @@ export default async function create(params) {
     },
   });
 
+  const kindControl = segmented({
+    options: [
+      { value: 'passage', label: 'Passage' },
+      { value: 'wordlist', label: 'Word list' },
+    ],
+    value: kind,
+    ariaLabel: 'What are you adding?',
+    onChange: (v) => setKind(v),
+  });
+  const intro = h('p', { class: 'imp-notice' }, INTRO[kind]);
   const pasteBtn = button({ label: 'Paste', icon: 'clipboard', variant: 'tinted', onTap: () => paste() });
   const fileBtn = button({ label: 'Open file…', icon: 'upload', variant: 'tinted', onTap: () => openFile() });
   const notices = h('div', { class: 'imp-notices' });
@@ -91,12 +120,13 @@ export default async function create(params) {
   const saveLabel = saveBtn.querySelector('span');
 
   const s = screen({
-    title: editing ? 'Edit passage' : 'Add a passage',
+    title: titleOf(),
     largeTitle: false,
     solidNav: true,
     left: [{ label: 'Cancel', onTap: () => cancel() }],
     body: [
-      h('p', { class: 'imp-notice' }, 'Paste the reply to one of Hanzi Grid’s passage prompts, or any Chinese text (each line a paragraph).'),
+      h('div', { class: 'pi-kind' }, h('span', { class: 'pi-kind-label' }, 'What are you adding?'), kindControl),
+      intro,
       h('div', { class: 'imp-actions' }, pasteBtn, fileBtn),
       ta,
       notices,
@@ -107,14 +137,29 @@ export default async function create(params) {
     footer: [saveBtn],
   });
 
+  function titleOf() {
+    if (kind === 'wordlist') return editing ? 'Edit word list' : 'Add a word list';
+    return editing ? 'Edit passage' : 'Add a passage';
+  }
+
+  function setKind(v) {
+    kind = v === 'wordlist' ? 'wordlist' : 'passage';
+    kindControl.setValue(kind);
+    intro.textContent = INTRO[kind];
+    ta.placeholder = kind === 'wordlist' ? WORD_LIST_PLACEHOLDER : PLACEHOLDER;
+    s.setTitle(titleOf());
+    preview();
+    scheduleDraft();
+  }
+
   /* ---------- preview: Hanzi Grid's check list ---------- */
 
   const notice = (text, warn = false) => h('p', { class: ['imp-notice', warn && 'warn'] }, text);
 
-  function lineRow({ label, text, pinyin, meaning, warnings = [], errors = [] }) {
+  function lineRow({ label, text, pinyin, meaning, warnings = [], errors = [], under = false }) {
     return h(
       'div',
-      { class: 'pi-row' },
+      { class: ['pi-row', under && 'pi-under'] },
       h('div', { class: 'pi-row-head' }, h('span', { class: 'pi-para' }, label), h('span', { class: 'pi-zh kai', lang: 'zh' }, text)),
       pinyin ? h('span', { class: 'pi-py', lang: 'zh-Latn' }, pinyin) : null,
       meaning ? h('span', { class: 'pi-en' }, meaning) : null,
@@ -135,22 +180,37 @@ export default async function create(params) {
       if (result.continueFrom) items.push(notice(`The AI’s answer is not finished (continue from paragraph ${result.continueFrom}). Type “continue” in the AI chat and paste the next part under this one.`, true));
       if (result.nothing) items.push(notice(`The AI found nothing to copy: ${result.nothing}`, true));
       if (result.echoedExample) items.push(notice('This is the prompt’s own format example, not a reply.', true));
-      if (result.wordList) items.push(notice('This looks like a word list: add it on the Lists tab instead.', true));
+      const asList = result.fromWordList;
+      if (kind === 'passage' && asList) {
+        items.push(switchNotice('This looks like a word list. As a passage, each of its lines gets its own row of 稿纸.', 'Show it as word cards', 'wordlist'));
+      } else if (kind === 'passage' && result.wordList) {
+        items.push(notice('This looks like a word list: add it on the Lists tab instead.', true));
+      }
+      if (kind === 'wordlist' && !asList && result.sentences.length) {
+        items.push(switchNotice('This does not read as a word list: it needs “word | pinyin | meaning” lines (with “= ” sentences and “> ” characters).', 'Add it as a passage', 'passage'));
+      }
       for (const n of result.notices || []) items.push(notice(n));
       for (const e of checks.errors) items.push(notice(e, true));
       if (result.title) rows.push(lineRow({ label: '#', text: result.title.text, pinyin: result.title.pinyin, meaning: result.title.meaning, ...checks.title }));
       result.sentences.forEach((sentence, i) => {
-        rows.push(lineRow({ label: String(sentence.paragraph), text: sentence.text, pinyin: sentence.pinyin, meaning: sentence.meaning, ...(checks.sentences[i] || {}) }));
+        const label = !asList ? String(sentence.paragraph) : sentence.kind === 'example' ? '=' : sentence.kind === 'part' ? '>' : '';
+        rows.push(lineRow({ label, text: sentence.text, pinyin: sentence.pinyin, meaning: sentence.meaning, under: asList && sentence.kind !== 'word', ...(checks.sentences[i] || {}) }));
       });
-      ok = canSave(result, checks).ok;
+      ok = canSave(result, checks).ok && !(kind === 'wordlist' && !asList);
       if (!result.sentences.length && !result.nothing && !result.continueFrom) items.push(notice('No Chinese text found yet.', true));
     }
     notices.replaceChildren(...items);
-    previewHost.replaceChildren(rows.length ? section({ header: 'Check', footer: 'The number on the left is the paragraph.', children: [h('div', { class: 'pi-list' }, rows)] }) : null);
+    const footer = result && result.fromWordList ? 'A word, then its “= ” sentences and its “> ” characters.' : 'The number on the left is the paragraph.';
+    previewHost.replaceChildren(rows.length ? section({ header: 'Check', footer, children: [h('div', { class: 'pi-list' }, rows)] }) : null);
     saveBtn.disabled = !ok;
     saveLabel.textContent = ok ? `Save · ${countsLabel(result)}` : 'Save';
   }
   const schedulePreview = debounce(preview, PREVIEW_DELAY);
+
+  // A notice with a button that switches the choice at the top.
+  function switchNotice(text, label, to) {
+    return h('div', { class: 'imp-notice warn pi-switch' }, h('span', null, text), button({ label, variant: 'tinted', size: 'small', onTap: () => setKind(to) }));
+  }
 
   /* ---------- paste, open file ---------- */
 
@@ -200,21 +260,21 @@ export default async function create(params) {
     try {
       if (editing) {
         const latest = (await store.getPassage(editing.id)) || editing;
-        await store.savePassage({ ...latest, name, rawText });
+        await store.savePassage({ ...latest, name, rawText, kind });
         discardDraft();
-        toast('Passage updated');
+        toast(kind === 'wordlist' ? 'Word list updated' : 'Passage updated');
         await pop();
       } else {
-        const saved = await store.savePassage({ id: uid(), name, rawText });
+        const saved = await store.savePassage({ id: uid(), name, rawText, kind });
         discardDraft();
-        toast('Passage saved');
+        toast(kind === 'wordlist' ? 'Word list saved' : 'Passage saved');
         await pop();
         push('passage', { passageId: saved.id });
       }
     } catch (err) {
       console.error(err);
       saveBtn.disabled = false;
-      toast('Could not save the passage.', { icon: 'xCircle', tone: 'red' });
+      toast(kind === 'wordlist' ? 'Could not save the word list.' : 'Could not save the passage.', { icon: 'xCircle', tone: 'red' });
     }
   }
 
@@ -231,8 +291,8 @@ export default async function create(params) {
     clearTimeout(draftTimer);
     draftTimer = 0;
     if (left) return;
-    const dirty = ta.value !== (editing?.rawText ?? '') || nameField.value !== (editing?.name ?? '');
-    writeDraft(draftId, dirty ? { text: ta.value, name: nameField.value, nameTouched, at: Date.now() } : null);
+    const dirty = ta.value !== (editing?.rawText ?? '') || nameField.value !== (editing?.name ?? '') || kind !== savedKind;
+    writeDraft(draftId, dirty ? { text: ta.value, name: nameField.value, nameTouched, kind, at: Date.now() } : null);
   }
 
   function scheduleDraft() {
@@ -246,11 +306,12 @@ export default async function create(params) {
     writeDraft(draftId, null);
   }
 
+  ta.placeholder = kind === 'wordlist' ? WORD_LIST_PLACEHOLDER : PLACEHOLDER;
   preview();
 
   return {
     el: s.el,
-    title: editing ? 'Edit passage' : 'Add a passage',
+    title: titleOf(),
     swipeBack: false,
     onHide: () => flushDraft(),
     onDestroy: () => flushDraft(),

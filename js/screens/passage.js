@@ -10,12 +10,16 @@
 //     for box, without pinyin, to learn both shapes.
 //   - Boxes per row: 15, 18 or 20, as on Hanzi Grid's 12, 10 and 8.5 mm PDFs.
 //   - Sound inside the 稿纸: a tap on a punctuation box or on a row's empty boxes reads that
-//     sentence; the speaker in a paragraph's indent reads the paragraph, sentence by sentence.
-//     The sentence being read glows; a tap anywhere stops it.
+//     sentence; a tap on a paragraph's yellow indent boxes reads the paragraph, sentence by
+//     sentence (no speaker icon: the owner's choice). The sentence being read glows; a tap
+//     anywhere stops it.
 //   - Translation: each sentence's English under the row where it ends.
 // The controls (Pinyin, Compare, Translation, stroke speed, boxes per row) sit in a small panel
 // behind one round button in the bottom-right corner, so the passage has the whole screen. The
 // button stays put while the page scrolls and lights up while Pinyin, Compare or Translation is on.
+// A word list (saved with kind 'wordlist', or one saved before 2026-12-23 that reads as a word
+// list) is shown as one card per word instead (js/ui/wordcards.js), with the same gestures,
+// sound and controls; a long press on a card's word or tile opens its page from the file.
 // params: { passageId }
 import { h } from '../ui/dom.js';
 import { screen, segmented, chip, emptyState, actionSheet, confirm, toast } from '../ui/components.js';
@@ -23,6 +27,8 @@ import { push, pop } from '../ui/router.js';
 import { saveFile } from '../ui/files.js';
 import { showWord } from '../ui/word.js';
 import { entryForChar } from '../ui/family.js';
+import { wordCardsView } from '../ui/wordcards.js';
+import { viewOf, lineEntry } from '../core/wordcards.js';
 import { gaozhiGrid, boxGestures, strokePopup, STROKE_SPEEDS, CONTROLS_ICON } from '../ui/gaozhi.js';
 import { speak, stop as stopSpeech } from '../ui/speech.js';
 import * as store from '../data/store.js';
@@ -54,6 +60,7 @@ export default async function create(params, ctx = {}) {
   let compare = false;
   let translation = false;
   let passage = readPassage(record.rawText, record.name);
+  let view = viewOf(record.kind, passage);
   let grid = null;
 
   const speedOf = () => (STROKE_SPEEDS[store.settings().passageSpeed] ? store.settings().passageSpeed : 'normal');
@@ -94,8 +101,9 @@ export default async function create(params, ctx = {}) {
     h('div', { class: 'ps-chips' }, pinyinChip, compareChip, translationChip),
     h('div', { class: 'ps-control' }, h('span', { class: 'ps-control-label' }, 'Strokes'), speed),
     h('div', { class: 'ps-control' }, h('span', { class: 'ps-control-label' }, 'Boxes per row'), cols),
-    h('p', { class: 'ps-hint' }, 'Tap a character to see it written. Hold it for its meaning, or hold and drag across characters to hear them. Tap a punctuation box or the end of a row to hear the sentence, the speaker at a paragraph’s start to hear the paragraph.'),
+    h('p', { class: 'ps-hint' }),
   );
+  const hint = panel.querySelector('.ps-hint');
   const fab = h('button', { type: 'button', class: 'ps-fab', 'aria-label': 'View and stroke speed', 'aria-expanded': 'false', 'aria-controls': panel.id, onClick: () => setPanel(panel.hidden) });
   fab.insertAdjacentHTML('beforeend', CONTROLS_ICON);
   s.el.append(panel, fab);
@@ -122,7 +130,12 @@ export default async function create(params, ctx = {}) {
       if (first && reading.active) reading.stop();
       picking(first, last);
     },
-    onHold: (box) => openChar(box.dataset.ch),
+    onHold: (box) => {
+      // A card's word or tile: its page from the file (its own meaning and sentence).
+      const found = view === 'cards' && box.dataset.s !== undefined ? lineEntry(passage, Number(box.dataset.s)) : null;
+      if (found) showWord(found.entry, { entries: found.entries });
+      else openChar(box.dataset.ch);
+    },
     onPick: (first, last) => {
       const a = Number(first.dataset.i);
       const b = Number(last.dataset.i);
@@ -261,6 +274,17 @@ export default async function create(params, ctx = {}) {
     cols.setValue(columns);
     speed.setValue(speedOf());
     if (reading.active) reading.stop();
+    hint.textContent =
+      view === 'cards'
+        ? 'Tap a character to see it written. Hold it for its meaning, or hold and drag across characters to hear them. Tap a yellow box, or the empty boxes at the end of a line, to hear that line.'
+        : 'Tap a character to see it written. Hold it for its meaning, or hold and drag across characters to hear them. Tap a punctuation box or the end of a row to hear the sentence, the yellow boxes at a paragraph’s start to hear the paragraph.';
+    gridHost.classList.toggle('wl-host', view === 'cards');
+    if (view === 'cards') {
+      grid = wordCardsView(passage, { columns, showPinyin, compare, translation });
+      gridHost.replaceChildren(grid.el);
+      setChips();
+      return;
+    }
     const rows = gaozhiRows(passage, columns);
     if (!rows.length) {
       // Saved before word lists were recognised: no sentences to lay out, but the text is kept.
@@ -286,6 +310,7 @@ export default async function create(params, ctx = {}) {
     if (!latest) return;
     record = latest;
     passage = readPassage(record.rawText, record.name);
+    view = viewOf(record.kind, passage);
     s.setTitle(record.name || 'Passage');
     render();
   }
@@ -294,18 +319,19 @@ export default async function create(params, ctx = {}) {
     const choice = await actionSheet({
       title: record.name,
       actions: [
-        { label: 'Edit passage', value: 'edit' },
+        { label: view === 'cards' ? 'Edit word list' : 'Edit passage', value: 'edit' },
         { label: 'Save as .txt file', value: 'export' },
-        { label: 'Delete passage', value: 'delete', style: 'destructive' },
+        { label: view === 'cards' ? 'Delete word list' : 'Delete passage', value: 'delete', style: 'destructive' },
       ],
     });
     if (choice === 'edit') push('passage-import', { passageId: record.id }, { modal: true });
     else if (choice === 'export') exportPassage();
     else if (choice === 'delete') {
-      const ok = await confirm({ title: `Delete “${record.name}”?`, message: 'The passage will be removed from this device.', confirmLabel: 'Delete', destructive: true });
+      const noun = view === 'cards' ? 'word list' : 'passage';
+      const ok = await confirm({ title: `Delete “${record.name}”?`, message: `The ${noun} will be removed from this device.`, confirmLabel: 'Delete', destructive: true });
       if (!ok) return;
       await store.deletePassage(record.id);
-      toast('Passage deleted', { icon: 'trash', tone: 'red' });
+      toast(view === 'cards' ? 'Word list deleted' : 'Passage deleted', { icon: 'trash', tone: 'red' });
       leave();
     }
   }

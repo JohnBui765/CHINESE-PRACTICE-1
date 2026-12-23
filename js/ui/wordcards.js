@@ -1,0 +1,70 @@
+// The Passages tab's word-list mode on screen: one card per word (js/core/wordcards.js says
+// what goes on a card). Each card is a size container, so its 稿纸 boxes are sized from its own
+// width, like the passage grid (css/screens/passages.css, the wl- classes).
+//   - the word in large boxes after one yellow box (a tap on it says the word); its pinyin and
+//     meaning beside it, hidden until Pinyin or Translation is on (read it natively first)
+//   - its parts as small tiles on one line, each with its pinyin and meaning (hidden the same way)
+//   - each sentence on a strip of boxes after one yellow box; the word (or the part the sentence
+//     was written for) in grey ink on a faint grey wash
+// The boxes carry the same data attributes as the passage grid (data-ch, data-s, data-say,
+// data-i), so the passage page's tap, long press, hold-and-drag and sound work unchanged; each
+// word, tile and strip is its own drag group (data-g).
+// Returns the same API as gaozhiGrid.
+import { h } from './dom.js';
+import { boxSet } from './gaozhi.js';
+import { wordCards, stripRows, textCells } from '../core/wordcards.js';
+
+const YELLOW = { ch: '', kind: 'indent', joined: [], pinyin: '', sentence: null };
+
+export function wordCardsView(passage, { columns, showPinyin = false, compare = false, translation = false } = {}) {
+  const boxes = boxSet();
+  let group = 0;
+  const englishOf = (i) => (passage.sentences[i] && passage.sentences[i].meaning) || '';
+  const gloss = (pinyin, meaning, cls) =>
+    h('div', { class: ['wl-gloss', cls] }, pinyin ? h('span', { class: 'wl-py', lang: 'zh-Latn' }, pinyin) : null, meaning ? h('span', { class: 'wl-mean', lang: 'en' }, meaning) : null);
+
+  const cards = wordCards(passage, columns).map((card) => {
+    const parts = [];
+    const { head } = card;
+    if (head && head.big) {
+      const { kai, sys } = boxes.block([YELLOW, ...textCells(passage, head.s)], group++, head.s);
+      parts.push(
+        h(
+          'div',
+          { class: 'wl-head' },
+          h('div', { class: 'wl-word', style: { '--n': String(kai.length) } }, kai, sys),
+          gloss(head.pinyin, head.meaning, 'wl-head-gloss'),
+        ),
+      );
+    } else if (head) {
+      // A long word (a sentence entry): an ordinary strip, its pinyin over the boxes.
+      parts.push(h('div', { class: 'wl-head wl-head-long' }, boxes.rows(stripRows(passage, head.s, columns), englishOf, group++)));
+    }
+    if (card.parts.length) {
+      parts.push(
+        h(
+          'div',
+          { class: 'wl-parts' },
+          card.parts.map((part) => {
+            const { kai, sys } = boxes.block(textCells(passage, part.s), group++);
+            return h('div', { class: 'wl-tile' }, h('div', { class: 'wl-word', style: { '--n': String(kai.length) } }, kai, sys), gloss(part.pinyin, part.meaning));
+          }),
+        ),
+      );
+    }
+    for (const strip of card.strips) {
+      parts.push(
+        h(
+          'div',
+          { class: 'wl-strip' },
+          strip.label ? h('div', { class: 'wl-label kai', lang: 'zh' }, strip.label) : null,
+          boxes.rows(strip.rows, englishOf, group++),
+        ),
+      );
+    }
+    return h('div', { class: 'wl-card' }, h('div', { class: 'gz', style: { '--cols': String(columns) } }, parts));
+  });
+
+  const el = h('div', { class: ['wl-list', showPinyin && 'gz-show-py', compare && 'gz-compare', translation && 'gz-show-tr'], lang: 'zh-CN' }, cards);
+  return boxes.view(el);
+}

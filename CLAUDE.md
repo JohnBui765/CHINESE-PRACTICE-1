@@ -59,16 +59,18 @@ app can be copied to the other:
   saved before this shows its pinyin now. Later the same day the owner chose a **second way**
   to show a word list instead: every line of the file (word, `= ` sentences, `> ` parts) is its
   own row, in order, repeats kept, with its own pinyin (as said: `yǒu → yóu`) and English; a word
-  after 2 indent boxes (with the speaker), its lines after 4. Passage files and plain text are
-  shown the first way, as before. The count reads "73 lines" (`countsLabel`). They are newer than `js/core/extract.js` (which the lists use and
+  after 2 indent boxes, its lines after 4. Passage files and plain text are
+  shown the first way, as before. Since 2026-12-23 a word list is shown here as **word cards**
+  instead (see "Passages"), from the same lines; the rows remain for a word list the owner saves
+  as a Passage. The count reads "24 words · 29 sentences" (`countsLabel`). They are newer than `js/core/extract.js` (which the lists use and
   which was not touched); only the Passages tab imports `js/core/grid/`. `layoutPassage` (the PDF)
   is in the copy but not used.
-- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
-  `js/ui/{files,strokes,word,drill,glyph,family,gaozhi}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
+- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi,wordcards}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
+  `js/ui/{files,strokes,word,drill,glyph,family,gaozhi,wordcards}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
   `js/screens/{import,list-detail,families,family,passages,passage,passage-import}.js`, `js/screens/practice/{recall,write,pinyin,choose,match}.js`,
   `css/screens/{hanzi,families,passages}.css`, `tools/{update-sw,make-icons,make-strokes,make-parts}.mjs`, `icons/`,
   `data/strokes/`, `data/hsk/`, `data/parts/`, the tests in
-  `tests/unit/{lists,session,strokes,pinyincheck,choose,speech,search,drill,hsk,gaps,match,parts,passages,glyph}.test.js` and
+  `tests/unit/{lists,session,strokes,pinyincheck,choose,speech,search,drill,hsk,gaps,match,parts,passages,glyph,wordcards}.test.js` and
   `tests/e2e/flows.mjs`.
 
 ## Pronunciation
@@ -451,6 +453,30 @@ indent reads the paragraph, and **Translation** shows the English under the rows
 v6 (2026-12-20, built on the HSK 4–6 build): the controls moved behind one round button in the
 bottom-right corner (the owner rarely uses them, so the passage gets the whole screen); hold and
 drag across characters to hear them; five stroke speeds (0.25×, 0.5×, 1×, 1.5×, 2×).
+v7 (2026-12-23): **no speaker icon in Passages** (the yellow boxes and a row's empty boxes are the
+sound buttons), and a **Word list** mode (below), chosen before the text is pasted or opened.
+
+- **Word list mode** (asked for on 2026-12-23: a word list as 稿纸 rows looked untidy, deep
+  indents and a mostly empty row for every character). The import screen starts with "What are
+  you adding? Passage · Word list"; the choice is saved as the record's `kind` (`'passage'`,
+  `'wordlist'`). A record saved before (no `kind`) that reads as a word list (`fromWordList`)
+  opens as cards; one saved as Passage keeps the rows (`viewOf` in `js/core/wordcards.js`).
+  Choosing Passage for a word list shows a notice with "Show it as word cards"; choosing Word
+  list for other text blocks Save with "Add it as a passage". `js/core/wordcards.js` (pure):
+  `cardLines` groups the reader's lines (each word, its `> ` parts, the `= ` sentences under
+  the word or under a part, every line kept, repeats too); `wordCards` adds each sentence's rows
+  (`stripRows`: Hanzi Grid's `passageRows` with indent 1, so the one indent box is the yellow
+  sound box) with the word (or the part the sentence was written for, the strip's `label`) marked
+  `focus` (`focusRange`: its first place); `lineEntry` makes the word page of a card's word or
+  tile from the file (`lookup`, its first sentence, its parts). `js/ui/wordcards.js`
+  (`wordCardsView`, the same API as `gaozhiGrid`, built from `boxSet` in `js/ui/gaozhi.js`): a
+  card per word (`.wl-card`, its own size container): the word after a yellow box in boxes 1.7×
+  (a word over 6 boxes, a sentence entry, is an ordinary strip), its parts as tiles (1.15×), each
+  sentence on a strip. The focused characters are a strong grey (`--gz-focus-ink`), nothing
+  else changes (the owner's choice: no underline, no fill). The pinyin and meaning of the word
+  and the tiles are hidden until Pinyin or Translation is on (read natively first). Each word,
+  tile and strip is a drag group (`data-g`): hold-and-drag stays inside it. A long press on a
+  card's word or tile opens its page (`lineEntry`); on a sentence, the character's own page.
 
 - **Reading and line rules:** Hanzi Grid's own (`js/core/grid/passage.js`: `readPassage`,
   `passageRows`, `alignPinyin`, `passageChecks`; spec in Hanzi Grid's `docs/passage-tab.md`).
@@ -489,12 +515,12 @@ drag across characters to hear them; five stroke speeds (0.25×, 0.5×, 1×, 1.5
   sentences whose last box is in it). In the grid: every box of a sentence carries `data-s`; a
   punctuation box (not a character box with a squeezed mark: that one keeps the pop-up) and the
   empty boxes of a row carry `data-say` (a tap reads that sentence; so a row like 杯 alone, with no
-  mark, is heard from its empty boxes); the indent boxes carry `data-para`, the first one a faint
-  speaker (`.gz-spk`, an inline SVG). The screen's `reading` reads sentences one after the other
+  mark, is heard from its empty boxes); the yellow indent boxes carry `data-para` (no speaker icon
+  since v7; they glow while the paragraph is read). The screen's `reading` reads sentences one after the other
   with `speak()` (the next starts from the last one's `onEnd`; the first inside the tap, for
   iOS; a run number drops a cancelled one's late end), at the Settings voice and speed; the
-  sentence being read glows (`.gz-speaking`: an inset wash, `--gz-glow`), the indent's speaker
-  turns accent. The same box again, or a tap anywhere that is not a sound box, stops it.
+  sentence being read glows (`.gz-speaking`: an inset wash, `--gz-glow`), the paragraph's
+  yellow indent boxes glow too. The same box again, or a tap anywhere that is not a sound box, stops it.
   Translation (`gz-show-tr`): a `.gz-tr` line after a row holds the English of its `ends`
   (`sentenceOf`). The glow is per sentence: Safari does not report reliably which Chinese
   character is being spoken.
@@ -556,7 +582,7 @@ drag across characters to hear them; five stroke speeds (0.25×, 0.5×, 1×, 1.5
 - **Not built:** Hanzi Grid's prompts here (the owner uses Hanzi Grid's), a PDF, practising a
   passage, a read-along Play for the whole passage (offered, kept for later). Not verified on the
   owner's iPhone: the layout at 19-point boxes, tap and long press with a finger, the pop-up's
-  animation, PingFang in Compare, the speech and its glow, chained sentences on iOS.
+  animation, PingFang in Compare, the speech and its glow, chained sentences on iOS, the word cards.
 
 ## Hosting and offline
 
@@ -736,8 +762,11 @@ search (water: 氵; 请: 讠 青) → 言字旁's family → Passages (paste a d
 else, Pinyin with 这儿 zhè r and the button lit, a tap pops up 商 being written, a tap on 李 moves
 it, a tap elsewhere closes it, a long press opens 商's word page, hold 王 and drag to 好: five boxes
 picked and no word page, Compare with 18 print boxes and no pinyin,
-15 boxes per row, a tap on 。 reads without a pop-up, a speaker in each paragraph, Translation
-under the rows) → manifest id →
+15 boxes per row, a tap on 。 reads without a pop-up, no speaker icon, Translation
+under the rows) → a word list saved before the choice opens as cards → Word list mode (choose Word
+list, paste Bài 12: 24 cards, 天气's boxes and tiles, its grey 天 气 in the sentences, pinyin and
+meaning hidden until switched on, a long press on the word opens its page with "weather", a drag
+stays in its sentence) → manifest id →
 service worker cache prefix → other apps' caches untouched → offline reload with the KaiTi font.
 Strokes are drawn with the mouse along the data's medians (`drawChar`: it reads the writer's SVG
 transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/output/`.
@@ -776,6 +805,9 @@ transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/out
    pop-up, long press, Compare, speed bar); v5 (sound in the 稿纸, Translation) and v6
    (2026-12-20: corner button, hold and drag to hear, five speeds). The browser test's Passages
    step was written but not run (no Chromium in those sessions).
+3g. **Word list cards** — done (2026-12-23; see "Passages", Word list mode): the Passage · Word
+   list choice, one card per word, no speaker icons. Not verified: anything in a browser (no
+   Chromium in that session; the browser test's new step 4m was written, not run).
 3f. **Stroke player** — done (2026-12-21): the radical black and the rest orange on the word page
    and the Passages pop-up, a green pen dot, the stroke number, an outline and an eased pen (the
    owner's 青 video), the Family tree that develops row by row. Not verified: anything in a

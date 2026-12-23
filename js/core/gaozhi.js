@@ -22,6 +22,7 @@ export { readPassage };
 //   pinyin: the box's syllable in lower case ('' for a mark, an empty box, or where the pinyin
 //           does not fit the characters: never shifted, as in Hanzi Grid's answer key)
 //   sentence: the index of its sentence (-1 for the title), or null for an empty box
+//   at: the box's place in its sentence's text (Hanzi Grid's ref.i), or null
 export function gaozhiRows(passage, columns = DEFAULT_COLUMNS) {
   const syllables = new Map();
   const syllablesOf = (s) => {
@@ -41,6 +42,7 @@ export function gaozhiRows(passage, columns = DEFAULT_COLUMNS) {
         joined: cell.joined,
         pinyin: list && list[ref.i] ? list[ref.i].toLowerCase() : '',
         sentence: ref ? ref.s : null,
+        at: ref ? ref.i : null,
       };
     });
     const said = cells.filter((c) => c.sentence !== null);
@@ -83,12 +85,17 @@ export function passageCounts(passage) {
   };
 }
 
-// "3 paragraphs · 152 boxes" ("73 lines · …" for a word list)
+// "3 paragraphs · 152 boxes" ("24 words · 29 sentences" for a word list)
 export function countsLabel(passage) {
+  if (passage.fromWordList) {
+    const lines = (passage.sentences || []).filter((s) => s.text);
+    const n = (kind) => lines.filter((s) => s.kind === kind).length;
+    const words = n('word');
+    const sentences = n('example');
+    return `${words} ${words === 1 ? 'word' : 'words'} · ${sentences} ${sentences === 1 ? 'sentence' : 'sentences'}`;
+  }
   const c = passageCounts(passage);
-  // A word list (Hanzi Grid's second way) has one row per line of the file: "73 lines".
-  const unit = passage.fromWordList ? 'line' : 'paragraph';
-  const paragraphs = `${c.paragraphs} ${unit}${c.paragraphs === 1 ? '' : 's'}`;
+  const paragraphs = `${c.paragraphs} paragraph${c.paragraphs === 1 ? '' : 's'}`;
   const boxes = `${c.boxes} ${c.boxes === 1 ? 'box' : 'boxes'}`;
   return `${paragraphs} · ${boxes}`;
 }

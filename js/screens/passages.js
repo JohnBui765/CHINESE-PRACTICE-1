@@ -5,6 +5,7 @@ import { screen, section, row, emptyState } from '../ui/components.js';
 import { push } from '../ui/router.js';
 import * as store from '../data/store.js';
 import { readPassage, countsLabel } from '../core/gaozhi.js';
+import { viewOf } from '../core/wordcards.js';
 import { debounce } from '../core/util.js';
 
 const openImport = () => push('passage-import', {}, { modal: true });
@@ -15,7 +16,7 @@ export default async function create() {
   const empty = emptyState({
     icon: 'quote',
     title: 'No passages yet',
-    message: 'Paste a passage in Hanzi Grid’s passage format (the reply to its passage prompts), or any Chinese text.',
+    message: 'Paste a passage in Hanzi Grid’s passage format (the reply to its passage prompts), any Chinese text, or a word list.',
     action: { label: 'Add a passage', icon: 'plus', onTap: openImport },
   });
 
@@ -37,16 +38,19 @@ export default async function create() {
     if (destroyed) return;
     dirty = false;
     host.replaceChildren(
-      ...passages.map((p) =>
-        row({
-          icon: 'quote',
-          iconBg: 'var(--red)',
+      ...passages.map((p) => {
+        const read = readPassage(p.rawText, p.name);
+        // A word list (shown as word cards) has its own icon.
+        const cards = viewOf(p.kind, read) === 'cards';
+        return row({
+          icon: cards ? 'listBullet' : 'quote',
+          iconBg: cards ? 'var(--orange)' : 'var(--red)',
           title: p.name || 'Untitled',
-          subtitle: countsLabel(readPassage(p.rawText, p.name)),
+          subtitle: countsLabel(read),
           className: 'ps-row',
           onTap: () => push('passage', { passageId: p.id }),
-        }),
-      ),
+        });
+      }),
     );
     group.hidden = passages.length === 0;
     empty.hidden = passages.length > 0;

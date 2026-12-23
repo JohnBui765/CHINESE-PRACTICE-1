@@ -13,7 +13,7 @@
   --gz-pinyin: var(--blue);
   --gz-glow: rgba(88, 86, 214, 0.14);
   --gz-pick: rgba(255, 149, 0, 0.22);
-  --gz-spk: rgba(60, 60, 67, 0.35);
+  --gz-focus-ink: #5c5c63;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -23,7 +23,7 @@
     --gz-mark: rgba(10, 132, 255, 0.16);
     --gz-glow: rgba(125, 122, 255, 0.24);
     --gz-pick: rgba(255, 159, 10, 0.3);
-    --gz-spk: rgba(235, 235, 245, 0.35);
+    --gz-focus-ink: rgba(235, 235, 245, 0.5);
   }
 }
 :root[data-theme='dark'] {
@@ -33,7 +33,7 @@
   --gz-mark: rgba(10, 132, 255, 0.16);
   --gz-glow: rgba(125, 122, 255, 0.24);
   --gz-pick: rgba(255, 159, 10, 0.3);
-  --gz-spk: rgba(235, 235, 245, 0.35);
+  --gz-focus-ink: rgba(235, 235, 245, 0.5);
 }
 
 /* ---------- the grid ---------- */
@@ -183,21 +183,10 @@
 .gz-box.gz-speaking {
   box-shadow: inset 0 0 0 999px var(--gz-glow);
 }
-/* The faint speaker in a paragraph's first indent box; it lights up while the paragraph is read. */
-.gz-spk {
-  display: flex;
-  width: 62%;
-  height: 62%;
-  color: var(--gz-spk);
-  pointer-events: none;
-  transition: color 180ms ease;
-}
-.gz-spk svg {
-  width: 100%;
-  height: 100%;
-}
-.gz-reading .gz-spk {
-  color: var(--accent);
+/* No speaker icon (the owner's choice, 2026-12-23): a paragraph's yellow indent boxes are its
+   sound button; they glow softly while the paragraph is read. */
+.gz-indent.gz-reading {
+  box-shadow: inset 0 0 0 999px var(--gz-glow);
 }
 /* Translation: each sentence's English in a slim line under the row where it ends. */
 .gz-tr {
@@ -214,6 +203,11 @@
 }
 .gz-compare .gz-tr {
   margin-top: calc(var(--box) * -0.25);
+}
+/* A word list's word (or part) in its sentence: its characters in a strong grey; the boxes stay
+   as they are (the owner's choice, 2026-12-23). */
+.gz-box.gz-focus .gz-ch {
+  color: var(--gz-focus-ink);
 }
 .gz-box.gz-tapped .gz-ch {
   color: var(--orange);
@@ -237,6 +231,123 @@
 }
 .gz-jm2 {
   left: calc(100% + var(--box) * 0.2);
+}
+
+/* ---------- a word list: one card per word ---------- */
+
+/* The cards replace the one paper card of a passage. */
+.gz-wrap.wl-host {
+  container-type: normal;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.wl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Each card is its own size container: its boxes are sized from its width, as on a passage. */
+.wl-card {
+  container-type: inline-size;
+  padding: 14px 10px 10px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.wl-card .gz {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--box) * 0.3);
+}
+
+/* The word in large boxes, and a part's tile in slightly larger ones: a single line of boxes with
+   the print twins under them in Compare. */
+.wl-word {
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--box));
+  grid-template-rows: var(--box) 0;
+  flex: none;
+}
+.wl-word .gz-box {
+  grid-row: 1;
+}
+.wl-word .gz-box:first-child {
+  border-left: 1px solid var(--gz-line);
+}
+.wl-word .gz-box.gz-print {
+  grid-row: 2;
+}
+.gz-compare .wl-word {
+  grid-template-rows: var(--box) var(--box);
+}
+.wl-head {
+  --box: calc(100cqw / (var(--cols) + 0.5) * 1.7);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--box) * 0.3);
+}
+.wl-head.wl-head-long {
+  --box: calc(100cqw / (var(--cols) + 0.5));
+  display: block;
+}
+.wl-parts {
+  --box: calc(100cqw / (var(--cols) + 0.5) * 1.15);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--box) * 0.25) calc(var(--box) * 0.45);
+}
+.wl-tile {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--box) * 0.2);
+}
+
+/* The pinyin and meaning beside the word and the tiles: hidden until Pinyin or Translation is
+   on (read it natively first); a tile takes no room for them then. */
+.wl-gloss {
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.gz-show-py:not(.gz-compare) .wl-gloss:has(.wl-py),
+.gz-show-tr .wl-gloss:has(.wl-mean) {
+  display: flex;
+}
+.wl-py,
+.wl-mean {
+  display: none;
+}
+.gz-show-py:not(.gz-compare) .wl-py,
+.gz-show-tr .wl-mean {
+  display: block;
+}
+.wl-py {
+  font-size: clamp(14px, calc(var(--box) * 0.34), 30px);
+  color: var(--gz-pinyin);
+}
+.wl-mean {
+  font-size: clamp(12px, calc(var(--box) * 0.24), 18px);
+  color: var(--label-2);
+}
+.wl-parts .wl-py {
+  font-size: clamp(13px, calc(var(--box) * 0.36), 20px);
+}
+.wl-parts .wl-mean {
+  font-size: clamp(12px, calc(var(--box) * 0.3), 16px);
+}
+
+/* A sentence's strip; the part it was written for, small and grey, above it. */
+.wl-label {
+  margin-bottom: 2px;
+  font-size: clamp(13px, calc(var(--box) * 0.42), 18px);
+  line-height: 1.2;
+  color: var(--label-2);
 }
 
 /* ---------- the stroke pop-up ---------- */
@@ -400,6 +511,27 @@
 }
 
 /* ---------- the Add passage screen ---------- */
+
+/* The choice at the top: a passage or a word list. */
+.pi-kind {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+}
+.pi-kind-label {
+  font-size: 13px;
+  color: var(--label-2);
+}
+.pi-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pi-row.pi-under {
+  padding-left: 22px;
+}
 
 .pi-list {
   padding: 4px 16px;
