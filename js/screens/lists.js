@@ -145,12 +145,17 @@ export default async function create() {
   });
   empty.classList.add('lists-empty');
 
+  // The unit tests (screens/tests.js), above the lists; hidden while searching.
+  let testCount = 0;
+  const testsRow = row({ icon: 'target', iconBg: 'var(--green)', title: 'Tests · 测验', subtitle: 'Open your test files', className: 'lists-tests-row', onTap: () => push('tests') });
+  const testsSection = section({ className: 'lists-tests', children: [testsRow] });
+
   const s = screen({
     title: 'Lists',
     tab: 'lists',
     className: 'lists-screen',
     actions: [{ icon: 'plus', ariaLabel: 'New list', onTap: openImport }],
-    body: [searchEl, wordsSection, listSection, hskSection, noResults, empty],
+    body: [searchEl, testsSection, wordsSection, listSection, hskSection, noResults, empty],
   });
 
   function rowFor(entry, hint) {
@@ -200,6 +205,8 @@ export default async function create() {
     const hasLists = entries.length > 0;
     const tokens = fold(query).split(' ').filter(Boolean);
     empty.hidden = hasLists || tokens.length > 0;
+    testsSection.hidden = tokens.length > 0;
+    testsRow.querySelector('.row-subtitle').textContent = testCount ? `${plural(testCount, 'test')} · listening, multiple choice, writing, grammar` : 'Open your test files';
     searchEl.hidden = !hasLists && !hsk.lists.length;
     // One more than shown, to know whether there are more.
     const found = tokens.length ? searchWords(entries.map((e) => e.list), query, { limit: WORDS_MAX + 1 }) : [];
@@ -229,8 +236,9 @@ export default async function create() {
   }
 
   async function load() {
-    const [lists, progress, dict] = await Promise.all([store.getLists(), store.getProgress(), hskDictionary()]);
+    const [lists, progress, dict, tests] = await Promise.all([store.getLists(), store.getProgress(), hskDictionary(), store.getTests()]);
     if (destroyed) return;
+    testCount = tests.length;
     if (hsk !== dict) setTimeout(() => !destroyed && prepareSearch(dict.lists), 400); // ready before the first key
     hsk = dict;
     const now = Date.now();
@@ -270,7 +278,7 @@ export default async function create() {
     else dirty = true;
   }, 120);
   const unsubscribe = store.onChange(({ store: name }) => {
-    if (name === 'lists' || name === 'progress' || name === 'all') scheduleLoad();
+    if (name === 'lists' || name === 'progress' || name === 'tests' || name === 'all') scheduleLoad();
   });
   const onVisibility = () => {
     if (document.visibilityState === 'visible' && visible) load();

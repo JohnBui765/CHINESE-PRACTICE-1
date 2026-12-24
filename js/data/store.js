@@ -111,6 +111,59 @@ export async function deletePassage(id) {
   emit({ store: 'passages', id, deleted: true });
 }
 
+/* ---------- tests (the Tests screen) ---------- */
+
+// A test: the JSON of a test file (js/core/tests.js) plus importedAt. A run: one sitting of a
+// test, { id, testId, mode: 'exam' | 'practice', startedAt, updatedAt, finishedAt, at: question
+// index, locked: [part indexes], answers: { questionId: answer } } (answers as markQuestion
+// takes them).
+
+export async function getTests() {
+  return db.getAll('tests');
+}
+
+export async function getTest(id) {
+  if (!id) return null;
+  return (await db.get('tests', id)) || null;
+}
+
+// Saves tests read from a file. A test that is already here is replaced (same id): its runs stay.
+export async function saveTests(tests) {
+  const now = Date.now();
+  await db.putMany('tests', tests.map((t) => ({ ...t, importedAt: now })));
+  requestPersistence();
+  emit({ store: 'tests' });
+}
+
+export async function deleteTest(id) {
+  await db.del('tests', id);
+  await db.delWhere('testRuns', 'testId', id);
+  emit({ store: 'tests', id, deleted: true });
+}
+
+export async function getRuns(testId) {
+  const runs = testId ? await db.getAll('testRuns', { index: 'testId', query: testId }) : await db.getAll('testRuns');
+  return runs.sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
+}
+
+export async function getRun(id) {
+  if (!id) return null;
+  return (await db.get('testRuns', id)) || null;
+}
+
+export async function saveRun(run) {
+  const value = { ...run, updatedAt: Date.now() };
+  await db.put('testRuns', value);
+  requestPersistence();
+  emit({ store: 'testRuns', id: value.id, testId: value.testId });
+  return value;
+}
+
+export async function deleteRun(id) {
+  await db.del('testRuns', id);
+  emit({ store: 'testRuns', id, deleted: true });
+}
+
 /* ---------- progress ---------- */
 
 export async function getProgress(itemIds) {
@@ -181,12 +234,14 @@ export async function getHistory({ listId, limit = 200 } = {}) {
 /* ---------- backup ---------- */
 
 export async function exportAll() {
-  const [lists, progress, settingsRows, history, passages] = await Promise.all([
+  const [lists, progress, settingsRows, history, passages, tests, testRuns] = await Promise.all([
     db.getAll('lists'),
     db.getAll('progress'),
     db.getAll('settings'),
     db.getAll('history'),
     db.getAll('passages'),
+    db.getAll('tests'),
+    db.getAll('testRuns'),
   ]);
   return {
     app: APP_ID,
@@ -197,6 +252,8 @@ export async function exportAll() {
     settings: Object.fromEntries(settingsRows.map((r) => [r.key, r.value])),
     history: history.map(({ id, ...rest }) => rest),
     passages,
+    tests,
+    testRuns,
   };
 }
 
@@ -213,6 +270,8 @@ export function validateBackup(data) {
 
 export const isListRecord = (l) => !!l && typeof l.id === 'string' && Array.isArray(l.entries);
 export const isPassageRecord = (p) => !!p && typeof p.id === 'string' && typeof p.rawText === 'string';
+export const isTestRecord = (t) => !!t && typeof t.id === 'string' && Array.isArray(t.parts);
+export const isRunRecord = (r) => !!r && typeof r.id === 'string' && typeof r.testId === 'string';
 
 // mode 'replace' wipes current data first; 'merge' keeps the newer copy of
 // each list / progress record and adds history entries that are not present.
@@ -223,13 +282,16 @@ export async function importAll(data, { mode = 'merge' } = {}) {
   const history = (data.history || []).filter((h) => h && typeof h.at === 'number');
   // Backups made before the Passages tab have no passages: a merge keeps the passages here.
   const passages = (data.passages || []).filter(isPassageRecord);
+  // Backups made before the Tests screen have no tests: a merge keeps the tests here.
+  const tests = (data.tests || []).filter(isTestRecord);
+  const testRuns = (data.testRuns || []).filter(isRunRecord);
 
   if (mode === 'replace') {
     // One transaction: an interruption never leaves the data half wiped.
     const settingsRows = Object.entries(data.settings || {})
       .filter(([key]) => key in DEFAULT_SETTINGS)
       .map(([key, value]) => ({ key, value }));
-    await db.replaceAll({ lists, progress, history: history.map(({ id, ...rest }) => rest), passages }, { settings: settingsRows });
+    await db.replaceAll({ lists, progress, history: history.map(({ id, ...rest }) => rest), passages, tests, testRuns }, { settings: settingsRows });
     await loadSettings();
   } else {
     const existingLists = new Map((await db.getAll('lists')).map((l) => [l.id, l]));
@@ -237,6 +299,10 @@ export async function importAll(data, { mode = 'merge' } = {}) {
     await db.putMany('lists', newerLists);
     const existingPassages = new Map((await db.getAll('passages')).map((p) => [p.id, p]));
     await db.putMany('passages', passages.filter((p) => !existingPassages.has(p.id) || (p.updatedAt || 0) > (existingPassages.get(p.id).updatedAt || 0)));
+    const existingTests = new Map((await db.getAll('tests')).map((t) => [t.id, t]));
+    await db.putMany('tests', tests.filter((t) => !existingTests.has(t.id) || (t.importedAt || 0) > (existingTests.get(t.id).importedAt || 0)));
+    const existingRuns = new Map((await db.getAll('testRuns')).map((r) => [r.id, r]));
+    await db.putMany('testRuns', testRuns.filter((r) => !existingRuns.has(r.id) || (r.updatedAt || 0) > (existingRuns.get(r.id).updatedAt || 0)));
     const existingProgress = await getProgress();
     const newerProgress = progress.filter((p) => !existingProgress.has(p.itemId) || (p.last || 0) > (existingProgress.get(p.itemId).last || 0));
     await db.putMany('progress', newerProgress);

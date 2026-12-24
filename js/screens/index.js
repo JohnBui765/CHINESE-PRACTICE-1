@@ -12,6 +12,10 @@ import passage from './passage.js';
 import passageImport from './passage-import.js';
 import practice from './practice/practice.js';
 import results from './practice/results.js';
+import tests from './tests.js';
+import test from './test.js';
+import testRun from './test-run.js';
+import testResults from './test-results.js';
 
 export function registerScreens(register) {
   register('today', today);
@@ -26,4 +30,8 @@ export function registerScreens(register) {
   register('family', family); // params { key }: a character, a side form, 阝L or 阝R
   register('practice', practice, { persist: false }); // modal, params see practice.js
   register('results', results, { persist: false }); // modal
+  register('tests', tests); // the unit tests, from the Lists tab
+  register('test', test); // params { testId }
+  register('test-run', testRun, { persist: false }); // modal; params { testId, mode } or { runId } or { runId, review, at }
+  register('test-results', testResults, { persist: false }); // modal; params { runId }
 }

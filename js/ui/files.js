@@ -45,6 +45,22 @@ export function pickFile(accept) {
   });
 }
 
+// Opens the file picker for several files; resolves with the Files (an empty array when none).
+export function pickFiles(accept) {
+  return new Promise((resolve) => {
+    const input = h('input', { type: 'file', accept, multiple: true, style: { display: 'none' } });
+    const done = () => {
+      const files = input.files ? [...input.files] : [];
+      input.remove();
+      resolve(files);
+    };
+    input.addEventListener('change', done);
+    input.addEventListener('cancel', done);
+    document.body.appendChild(input);
+    input.click();
+  });
+}
+
 // Reads a text file. Lists saved by Hanzi Grid are UTF-8; files from Windows editors may be
 // UTF-16 (with a byte-order mark) or GB18030, so those are tried when UTF-8 does not fit.
 export async function readTextFile(file) {
