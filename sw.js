@@ -5,7 +5,7 @@
 // cache of this app is named "chinese-practice-1-<VERSION>", it is opened by name (never
 // caches.match(), which searches every app's caches), and on activate only caches that start
 // with "chinese-practice-1-" are deleted. Other apps' caches are never touched.
-const VERSION = '5eb4ac9dc1';
+const VERSION = '3e1375533c';
 const PRECACHE = [
   './',
   'css/app.css',
@@ -17,6 +17,7 @@ const PRECACHE = [
   'css/screens/passages.css',
   'css/screens/practice.css',
   'css/screens/settings.css',
+  'css/screens/tests.css',
   'css/screens/today.css',
   'data/common3500.txt',
   'data/font-chars.txt',
@@ -138,6 +139,7 @@ const PRECACHE = [
   'js/core/pinyincheck.js',
   'js/core/srs.js',
   'js/core/strokes.js',
+  'js/core/tests.js',
   'js/core/text.js',
   'js/core/util.js',
   'js/core/wordcards.js',
@@ -167,6 +169,10 @@ const PRECACHE = [
   'js/screens/practice/session.js',
   'js/screens/practice/write.js',
   'js/screens/settings.js',
+  'js/screens/test-results.js',
+  'js/screens/test-run.js',
+  'js/screens/test.js',
+  'js/screens/tests.js',
   'js/screens/today.js',
   'js/ui/clipboard.js',
   'js/ui/components.js',
@@ -181,6 +187,7 @@ const PRECACHE = [
   'js/ui/router.js',
   'js/ui/speech.js',
   'js/ui/strokes.js',
+  'js/ui/testq.js',
   'js/ui/viewport.js',
   'js/ui/word.js',
   'js/ui/wordcards.js',
@@ -188,6 +195,7 @@ const PRECACHE = [
   'prompts/examples.txt',
   'prompts/pinyin-meaning.txt',
   'prompts/sentences.txt',
+  'prompts/tests.txt',
   'prompts/worksheet.txt',
   'vendor/hanzi-writer.esm.js',
 ];

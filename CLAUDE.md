@@ -584,6 +584,27 @@ sound buttons), and a **Word list** mode (below), chosen before the text is past
   owner's iPhone: the layout at 19-point boxes, tap and long press with a finger, the pop-up's
   animation, PingFang in Compare, the speech and its glow, chained sentences on iOS, the word cards.
 
+## Tests (测验: unit tests with scaffolding)
+
+Built December 2026 for the owner's HSK 1 tests (Bài 1–15: Set 1 with listening, Set 2 multiple
+choice and writing, Set 3 grammar). The full description is **`docs/tests.md`**; read it before
+working on tests.
+
+- Lists tab → **Tests · 测验** → a test → **Exam** (each recording twice at most, a finished
+  part locks) or **Practice** (Check after each question, with the key's explanation).
+  Results: score, parts, grammar points, own marks, review of every question ("Mark it right" for
+  a typed answer), characters to write again → the list "Missed in tests".
+- Hints halve the points each (`HINT_FACTOR`); Show answer gives 0.
+- Listening = the phone's Chinese voice (`js/ui/speech.js`), not MP3s. Written answers: typed
+  with the phone's Chinese keyboard; dictation and pinyin-to-character in stroke-checked boxes.
+- Test files are JSON (`"format": "hanzi-drill-test"`, or a bundle `"hanzi-drill-tests"`), opened
+  or pasted on the Tests screen. Format and AI prompt: `prompts/tests.txt`. **The tests are not in
+  the repo** (the owner's material); the converted HSK 1 bundle is delivered as a file.
+- Code: `js/core/tests.js` (reading, checking, marking, scores, hints; no browser APIs, tested in
+  `tests/unit/tests.test.js`; `HANZI_TESTS_DIR=<folder of .json>` also checks real test files),
+  `js/ui/testq.js` (one renderer per question kind), `js/screens/tests.js`, `test.js`,
+  `test-run.js` (modal runner, also the review), `test-results.js`, `css/screens/tests.css`.
+
 ## Hosting and offline
 
 - Public repo `johnbui765/CHINESE-PRACTICE-1`, GitHub Pages from the `main` branch root:
@@ -649,12 +670,16 @@ characters in the older Taiwan form (真 as 眞, also 慎 填 嗔 瞋 稹 滇). 
   passageSpeed: 'normal' }
 // Passage (store "passages"): rawText is the pasted text, read again with readPassage each time
 { id, name, rawText, createdAt, updatedAt }
+// Test (store "tests", key id): a test file's JSON (docs/tests.md) plus importedAt
+// Run (store "testRuns", index testId): one sitting of a test
+{ id, testId, mode: 'exam'|'practice', startedAt, updatedAt, finishedAt, at, locked: [part indexes],
+  checked: [question ids], answers: { questionId: { pick, chars, text, gaps, right, sound, hints, shown, plays, self } } }
 ```
 
 - `withIds(entries, oldEntries)` (`js/core/lists.js`) gives ids; on **Edit list** an entry with
   the same word at the same depth keeps its id (in order), so its progress survives.
-- Backups: `{ app: 'chinese-practice-1', version: 1, lists, progress, settings, history, passages }`
-  (`passages` optional: an older backup merged in keeps the passages);
+- Backups: `{ app: 'chinese-practice-1', version: 1, lists, progress, settings, history, passages, tests, testRuns }`
+  (`passages`, `tests` and `testRuns` optional: an older backup merged in keeps them);
   merge or replace (one transaction).
 
 ## Screens
@@ -694,6 +719,7 @@ restored after iOS evicts the app; modals from the bottom).
 - **Results:** accuracy ring, Knew / Missed / Time, the missed entries (a tap opens the word page;
   the speaker sits beside the row's button), Practise mistakes.
 - **Passages:** whole texts on 稿纸 (see "Passages").
+- **Tests** (from the Lists tab): see "Tests".
 - **Families:** the parts of characters and what grows from them (see "Families").
 - **Settings:** what to practise, cards per review, continue after grading, show the print
   form, theme, backup export/restore, storage, help sheets.
@@ -731,13 +757,14 @@ js/app.js                                boot: database, settings, theme, router
 js/core/   extract.js pinyin.js listedit.js (Hanzi Grid) · util.js srs.js text.js (Vocab Studio) · lists.js strokes.js pinyincheck.js choose.js drill.js hsk.js gaps.js match.js parts.js gaozhi.js (new)
 js/core/grid/ passage.js extract.js pinyin.js layout.js parts-of-speech.js (Hanzi Grid's tab 3, unchanged)
 js/data/   db.js store.js chars.js sample.js strokes.js hsk.js parts.js
-js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js strokes.js word.js drill.js speech.js glyph.js family.js gaozhi.js
-js/screens/ today.js lists.js import.js list-detail.js families.js family.js passages.js passage.js passage-import.js settings.js index.js
+js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js strokes.js word.js drill.js speech.js glyph.js family.js gaozhi.js testq.js
+js/screens/ today.js lists.js import.js list-detail.js families.js family.js passages.js passage.js passage-import.js settings.js index.js tests.js test.js test-run.js test-results.js
 js/screens/practice/ session.js practice.js recall.js write.js pinyin.js choose.js cloze.js match.js results.js
 vendor/ hanzi-writer.esm.js (+ licence, VERSIONS.txt)
 fonts/ data/ (common3500, font-chars, strokes/ + forms.json, stroke-chars, hsk/, parts/) prompts/ icons/
 tests/unit/*.test.js (npm test) · tests/e2e/flows.mjs (npm run e2e) · tests/fixtures/
 docs/next-learning-methods.md            the design of Fill the gap and Match the meanings (not shipped)
+docs/tests.md                            the Tests section: modes, hints, marking, the file format (not shipped)
 tools/ serve.mjs update-sw.mjs make-icons.mjs make-strokes.mjs make-parts.mjs (cache in tools/cache/, not in git)
 ```
 

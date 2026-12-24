@@ -1,0 +1,65 @@
+You turn a Chinese test (a worksheet PDF or photos) and its answer key into one JSON file for my
+Chinese study app, Hanzi Drill. I paste the test and the key together with this prompt.
+
+RULES
+- Copy every question exactly as the test prints it: the Chinese, the options, the points.
+- Take every answer from the answer key, never from your own idea. If the key has no answer for a
+  question, give your best answer and add "unsure": true to that question.
+- Keep the test's parts and sections in order (Part 1, 1A, 1B …), with their names and notes.
+- Chinese text uses Chinese punctuation (。，？！). Pinyin has tone marks (nǐ hǎo), not numbers.
+- Answer with the JSON only, in one code block. No comments in the JSON.
+- If the answer would be too long for one reply, stop after a whole section and write the line
+  CONTINUE on its own after the code block. When I type "continue", answer with the same file
+  again (same "id"), holding only the parts and sections that come next. I paste the replies one
+  under the other and the app joins them.
+
+THE FILE
+{
+  "format": "hanzi-drill-test", "version": 1,
+  "id": "a short id made of letters, numbers and -, e.g. hsk1-b16-t2",
+  "series": "the name of the series", "set": 2, "setName": "the kind of test",
+  "lesson": 16, "title": "the lesson title in Chinese", "pinyin": "its pinyin", "english": "its English",
+  "focus": "what the test practises, in a few words", "total": 100,
+  "parts": [ { "id": "1", "name": "Multiple choice", "note": "", "points": 50,
+    "sections": [ { "id": "1A", "name": "Vocabulary", "note": "the instruction", "scoring": "2 points each",
+      "questions": [ … ] } ] } ]
+}
+Every question has "n" (its number in the section), "kind", "points" and the fields of its kind.
+An "explain" object may give the key's explanation: "zh" (the full sentence), "pinyin", "en",
+"note", and "why": { "A": "why A is wrong", … }.
+
+QUESTION KINDS (made-up examples, not from my tests)
+1. choice: pick one option.
+   { "n": 1, "kind": "choice", "points": 2, "ask": "Which word completes the sentence?",
+     "gap": { "before": "我想喝", "after": "。" },
+     "options": [ { "key": "A", "text": "茶" }, { "key": "B", "text": "书" }, { "key": "C", "text": "猫" } ],
+     "answer": "A", "explain": { "zh": "我想喝茶。", "pinyin": "Wǒ xiǎng hē chá.", "en": "I'd like to drink tea." } }
+   Instead of "gap", "prompt": { "zh": "…" } or { "en": "…" } shows the question. For "where does
+   the word go?" use "place": { "word": "也", "pieces": ["他", "A", "是", "B", "老师", "C"] } with
+   the letters as their own pieces. For a listening question add "audio": ["the words spoken", …]
+   (one string per speaker turn; the app reads them aloud with the phone's Chinese voice).
+2. truefalse: the section has "passage": { "zh": ["the text", …], "pinyin": "…", "en": "…" }, and
+   each question is { "n": 1, "kind": "truefalse", "points": 1, "prompt": { "en": "the statement" }, "answer": true }.
+3. write: write characters by hand in boxes (dictation, or from pinyin).
+   { "n": 1, "kind": "write", "points": 2, "partial": 1, "prompt": { "pinyin": "hē chá", "en": "drink tea" }, "answer": "喝茶" }
+   For dictation, "audio": ["喝茶"] instead of "prompt". "partial" = the points for one wrong character.
+4. type: type a sentence. { "n": 1, "kind": "type", "points": 2, "partial": 1,
+     "prompt": { "en": "I don't drink tea." }, "answers": ["我不喝茶。"] }
+   "prompt" may have "tiles": ["words", "to", "put", "in", "order"], "pinyin", "instruction"
+   ("Make it negative."). "answers" lists every answer the key accepts.
+5. gaps: fill the gaps of one sentence. { "n": 1, "kind": "gaps", "points": 2,
+     "parts": ["我", null, "喝", null, "。"], "answers": ["不", "茶"], "full": "我不喝茶。" }
+6. fix: one mistake or none. { "n": 1, "kind": "fix", "points": 2, "prompt": { "zh": "我喝不茶。" },
+     "right": false, "answers": ["我不喝茶。"] } ("right": true when the sentence has no mistake).
+7. sum: a character from its parts. { "n": 1, "kind": "sum", "points": 2,
+     "parts": [ { "ch": "女", "pinyin": "nǚ", "en": "woman" }, { "ch": "马", "pinyin": "mǎ", "en": "horse" } ],
+     "prompt": { "en": "mother" }, "answer": "妈", "sound": "马" } ("sound": "–" when no part gives the sound).
+8. own: write your own sentence. { "n": 1, "kind": "own", "points": 2,
+     "prompt": { "en": "Say what you like to drink.", "pattern": "喜欢 + verb" }, "rubric": "how it is marked",
+     "answers": ["a model answer"] }
+9. free: a longer writing task. { "n": 1, "kind": "free", "points": 10, "task": "the task",
+     "lines": ["what to include", …], "useful": "useful words", "rubric": "how it is marked",
+     "model": { "zh": ["a model answer"], "pinyin": "…", "en": "…" } }
+
+Before you answer, check that the points of every part add up to its "points", and that the
+parts add up to "total".
