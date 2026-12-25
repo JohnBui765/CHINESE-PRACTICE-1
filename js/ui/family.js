@@ -13,6 +13,7 @@ import { h, svg } from './dom.js';
 import { button, badge } from './components.js';
 import { icon } from './icons.js';
 import { familyGlyph, reducedMotion } from './glyph.js';
+import { speedControl, strokeSpeed } from './speed.js';
 import { colours, gridLines } from './strokes.js';
 import { speak } from './speech.js';
 import * as store from '../data/store.js';
@@ -24,8 +25,12 @@ import { chineseChars } from '../core/extract.js';
 
 const ROW_BOX = 64;
 const HEAD_BOX = 112;
-const ROW_SPEED = 2.5; // the rows' pen: 2.5 × the reference video's pace (ui/glyph.js)
+// The pens, as times the shared stroke speed (js/ui/speed.js): the rows 2.5 ×, the root 1.5 ×
+// (at 1×: 2.5 and 1.5 times the reference video's pace, ui/glyph.js).
+const ROW_SPEED = 2.5;
 const HEAD_SPEED = 1.5;
+const rowSpeed = () => strokeSpeed() * ROW_SPEED;
+const headSpeed = () => strokeSpeed() * HEAD_SPEED;
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -97,7 +102,7 @@ export async function familyView(key, { onOpenChar } = {}) {
   let headGlyph = null;
   const headReady = glyphData(glyph).then((d) => {
     if (!d || !alive) return null;
-    headGlyph = familyGlyph(d, HEAD_BOX, { inherited: d.strokes.map((_, i) => i), label: glyph, dot: true, number: true, speed: HEAD_SPEED });
+    headGlyph = familyGlyph(d, HEAD_BOX, { inherited: d.strokes.map((_, i) => i), label: glyph, dot: true, number: true, speed: headSpeed });
     headBox.replaceChildren(headGlyph.el);
     return headGlyph;
   });
@@ -126,6 +131,7 @@ export async function familyView(key, { onOpenChar } = {}) {
     { class: 'fm-controls' },
     button({ label: 'Play', icon: 'play', variant: 'tinted', size: 'small', onTap: () => (motion ? cascade() : headGlyph?.play()) }),
     radical ? null : button({ label: 'Hear it', icon: 'speaker', variant: 'plain', size: 'small', onTap: () => say(glyph) }),
+    motion ? speedControl() : null,
   );
   const head = h('div', { class: 'fm-head' }, headBox, headText);
 
@@ -156,7 +162,7 @@ export async function familyView(key, { onOpenChar } = {}) {
       if (!row.ready) {
         row.ready = strokeData(node.char).then((d) => {
           if (!d || !alive) return null;
-          row.glyph = familyGlyph(d, ROW_BOX, { inherited: node.inherited, label: node.char, dot: true, speed: ROW_SPEED });
+          row.glyph = familyGlyph(d, ROW_BOX, { inherited: node.inherited, label: node.char, dot: true, speed: rowSpeed });
           if (row.state === 'pending') row.glyph.clear();
           host.replaceChildren(row.glyph.el);
           return row.glyph;
@@ -308,7 +314,7 @@ export async function familyView(key, { onOpenChar } = {}) {
         r.state = 'done';
         r.el.classList.remove('fm-pending');
       }
-      await pause(120);
+      await pause(120 / strokeSpeed());
     }
     pumping = false;
     if (queue.length && alive && run !== cascadeRun) pump();

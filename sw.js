@@ -5,7 +5,7 @@
 // cache of this app is named "chinese-practice-1-<VERSION>", it is opened by name (never
 // caches.match(), which searches every app's caches), and on activate only caches that start
 // with "chinese-practice-1-" are deleted. Other apps' caches are never touched.
-const VERSION = '8b3b609eeb';
+const VERSION = '8a3d295deb';
 const PRECACHE = [
   './',
   'css/app.css',
@@ -137,6 +137,7 @@ const PRECACHE = [
   'js/core/parts.js',
   'js/core/pinyin.js',
   'js/core/pinyincheck.js',
+  'js/core/speed.js',
   'js/core/srs.js',
   'js/core/strokes.js',
   'js/core/tests.js',
@@ -186,6 +187,7 @@ const PRECACHE = [
   'js/ui/kai-font.js',
   'js/ui/router.js',
   'js/ui/speech.js',
+  'js/ui/speed.js',
   'js/ui/strokes.js',
   'js/ui/testq.js',
   'js/ui/viewport.js',

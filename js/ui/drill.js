@@ -5,6 +5,7 @@
 import { h, replaceChildren } from './dom.js';
 import { button } from './components.js';
 import { gridBox, borrowWriter, modelGlyph, rowBoxSize } from './strokes.js';
+import { speedControl } from './speed.js';
 import { settings as currentSettings } from '../data/store.js';
 import { startDrill, currentStep, record, skipTracing, isDone, roundOf, summary } from '../core/drill.js';
 import { splitPinyin } from '../core/pinyin.js';
@@ -18,8 +19,6 @@ const MODEL = 88; // the model beside the box in the Copy step, px
 // A step's buttons ignore taps this long after it starts: the second tap of a double tap on
 // "Write it", "I know it" or "Again from memory" would land on the button now in its place.
 const SETTLE_MS = 400;
-// The hint stroke is drawn this slowly (Hanzi Writer's default, 2, flashes it in half a second).
-const HINT_SPEED = 0.6;
 
 // entry: the word; entries: its list (for the meanings of its characters); chars / datas: its
 // characters and their stroke data (all present); width: the room in the sheet, px;
@@ -57,8 +56,10 @@ export function drillView({ entry, entries = [], chars, datas, width = 358, spea
   const stage = h('div', { class: 'dr-stage' });
   const status = h('div', { class: 'dr-status', 'aria-live': 'polite' });
   const actions = h('div', { class: 'dr-actions' });
+  // How fast a hint flashes ("Show the stroke", the automatic hint): the shared stroke speed.
+  const speed = h('div', { class: 'dr-speed' }, speedControl({ label: 'Hints' }));
   const back = button({ label: 'The word', icon: 'chevronLeft', variant: 'plain', size: 'small', className: 'dr-back', onTap: () => onBack && onBack() });
-  const el = h('div', { class: 'dr' }, h('div', { class: 'dr-top' }, back), rounds, cue, stage, status, actions);
+  const el = h('div', { class: 'dr' }, h('div', { class: 'dr-top' }, back), rounds, cue, stage, status, actions, speed);
 
   function say(text, tone = '') {
     status.textContent = text;
@@ -156,7 +157,6 @@ export function drillView({ entry, entries = [], chars, datas, width = 358, spea
       showHintAfterMisses: hint,
       highlightOnComplete: true,
       acceptBackwardsStrokes: false,
-      strokeHighlightSpeed: HINT_SPEED,
       onMistake: (s) => {
         if (mine !== token) return;
         mistakes += 1;
@@ -252,6 +252,7 @@ export function drillView({ entry, entries = [], chars, datas, width = 358, spea
   }
 
   function showSummary() {
+    speed.hidden = true;
     stopWriters();
     showRound(0);
     const sum = summary(drill);
@@ -278,6 +279,7 @@ export function drillView({ entry, entries = [], chars, datas, width = 358, spea
         icon: 'refresh',
         onTap: () => {
           drill = startDrill(count, { skipTrace: true });
+          speed.hidden = false;
           runStep();
         },
       }),

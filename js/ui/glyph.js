@@ -73,7 +73,8 @@ function extended(points) {
 }
 
 // data = { strokes, medians }; inherited = the stroke numbers drawn in black (all of them for a
-// plain black character). speed: 1 = the reference video's pace, 2 = twice as fast.
+// plain black character). speed: 1 = the reference video's pace, 2 = twice as fast; or a
+// function that returns it (read at every stroke, so the shared stroke speed applies at once).
 // outline: the faint whole character underneath; dot: the green pen tip; number: the stroke's
 // number in the corner.
 export function familyGlyph(data, size, { inherited = [], label = '', grid = true, speed = 1, outline = false, dot = false, number = false } = {}) {
@@ -114,6 +115,7 @@ export function familyGlyph(data, size, { inherited = [], label = '', grid = tru
   let run = 0;
   let frame = 0;
   let rate = speed;
+  const rateNow = () => (typeof rate === 'function' ? rate() : rate);
   let cancelStroke = null; // ends the stroke being written (its promise resolves false)
 
   const setNumber = (n) => {
@@ -202,9 +204,9 @@ export function familyGlyph(data, size, { inherited = [], label = '', grid = tru
     for (const i of hidden) paths[i].style.opacity = '0';
     for (const i of order) {
       if (mine !== run) return false;
-      if (!(await drawStroke(i, mine, rate * fastOf(i)))) return false;
-      fadePen(FADE / rate);
-      await pause(FADE / rate);
+      if (!(await drawStroke(i, mine, rateNow() * fastOf(i)))) return false;
+      fadePen(FADE / rateNow());
+      await pause(FADE / rateNow());
     }
     if (mine !== run) return false;
     hidePen();

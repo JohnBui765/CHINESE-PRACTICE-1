@@ -142,6 +142,9 @@ try {
   assert.equal(await page.locator('.wd-box[data-char="牛"] svg.fg > g > path.fg-new:not(.fg-anim)').count(), 0, '牛 all black');
   await page.locator('.wd-box[data-char="奶"] .fg-num').filter({ hasText: /\d/ }).waitFor();
   assert.equal(await page.locator('.wd-box[data-char="奶"] .fg-pen').count(), 1, 'the pen dot');
+  // The shared stroke speed replaces the Slower button.
+  assert.equal(await page.locator('.wd-sheet .wd-controls .spd').count(), 1, 'the stroke speed control');
+  assert.equal(await page.locator('.wd-sheet .wd-controls button', { hasText: 'Slower' }).count(), 0, 'no Slower button');
   await page.waitForTimeout(1500);
   await page.screenshot({ path: shot('08-word-page.png') });
   await page.getByRole('button', { name: 'Close' }).last().click();
@@ -519,7 +522,7 @@ try {
   );
   assert.deepEqual(gzRows, ['·······在商店········', '▒▒王方：你好！··········', '▒▒李明：这儿有二十块。······']);
   assert.equal(await page.locator('.passage-screen .gz-show-py').count(), 0, 'pinyin hidden at first');
-  // The corner button opens the panel (five stroke speeds); a tap outside closes it and does
+  // The corner button opens the panel (the shared stroke speed, – and +); a tap outside closes it and does
   // nothing else; the button is lit while Pinyin, Compare or Translation is on.
   const fab = page.locator('.passage-screen .ps-fab');
   const panelOpen = async (open) => {
@@ -531,7 +534,12 @@ try {
   };
   assert.equal(await page.locator('.passage-screen .ps-panel:not([hidden])').count(), 0);
   await fab.click();
-  assert.equal(await page.locator('.passage-screen .ps-panel .segmented').first().locator('button').count(), 5, 'five stroke speeds');
+  const panelSpeed = page.locator('.passage-screen .ps-panel .spd');
+  assert.equal(await panelSpeed.locator('.spd-value').textContent(), '1×', 'the shared stroke speed, 1× at first');
+  await panelSpeed.locator('button[aria-label="Faster strokes"]').click();
+  assert.equal(await panelSpeed.locator('.spd-value').textContent(), '1.25×', '+ moves one level');
+  await panelSpeed.locator('button[aria-label="Slower strokes"]').click();
+  assert.equal(await panelSpeed.locator('.spd-value').textContent(), '1×', '– moves back');
   await page.locator(`.passage-screen ${KAI}[data-ch="商"]`).click();
   assert.equal(await page.locator('.passage-screen .ps-panel:not([hidden])').count(), 0, 'a tap outside closes the panel');
   assert.equal(await page.locator('.passage-screen .gz-pop:not([hidden])').count(), 0, '…and does nothing else');

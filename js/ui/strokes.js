@@ -6,6 +6,9 @@
 import HanziWriter from '../../vendor/hanzi-writer.esm.js';
 import { h, svg } from './dom.js';
 import { glyphTransform, glyphPoint, diagramSteps } from '../core/strokes.js';
+import { hanziWriterTiming } from '../core/speed.js';
+import { strokeSpeed } from './speed.js';
+import { onChange } from '../data/store.js';
 
 export function isDark() {
   const theme = document.documentElement.dataset.theme;
@@ -123,8 +126,9 @@ export function rowBoxSize(count, width, { gap = 10, single = 240, max = 170, mi
 // never removes them, so a writer is never freed (about 30 KB each, measured). The word page,
 // "Write it" and the writing mode therefore borrow writers and give them back, and a writer is
 // reused for the next character: setCharacter() loads it without adding listeners. One pool per
-// box size and animation speed, so the app keeps a few dozen writers at most.
-const pools = new Map(); // `${size}|${speed}|${delay}` -> free slots: { writer, target, data, dark }
+// box size, so the app keeps a few dozen writers at most.
+const pools = new Map(); // size -> free slots: { writer, target, data, dark }
+const lent = new Set(); // the slots in use
 
 function repaint(slot) {
   const dark = isDark();
@@ -135,10 +139,23 @@ function repaint(slot) {
   for (const [name, value] of Object.entries(colourOf)) slot.writer.updateColor(name, value, { duration: 0 });
 }
 
-// A writer for `char` in `box` (from gridBox), starting empty: the outline only when `outline`.
-// Returns { writer, release() }; after release() the writer must not be used again.
-export function borrowWriter(box, char, data, { size, outline = false, speed = 1, delay = 450 } = {}) {
-  const key = `${size}|${speed}|${delay}`;
+// The shared stroke speed (js/ui/speed.js) on a writer: how fast the answer is drawn, the pause
+// between strokes and how fast a hint flashes (hanziWriterTiming). Hanzi Writer has no public way
+// to change these after create(); it reads them from its options each time it starts drawing
+// (checked in 3.7.3, and by a unit test), and quiz() itself merges its options in the same way.
+function retime(writer) {
+  writer._options = { ...writer._options, ...hanziWriterTiming(strokeSpeed()) };
+}
+// A change of the setting reaches the writers in use: the next stroke or hint goes at the new speed.
+onChange((d) => {
+  if ((d.store === 'settings' && d.key === 'strokeSpeed') || d.store === 'all') for (const slot of lent) retime(slot.writer);
+});
+
+// A writer for `char` in `box` (from gridBox), starting empty: the outline only when `outline`,
+// at the shared stroke speed. Returns { writer, release() }; after release() the writer must not
+// be used again.
+export function borrowWriter(box, char, data, { size, outline = false } = {}) {
+  const key = size;
   if (!pools.has(key)) pools.set(key, []);
   const free = pools.get(key);
   let slot = free.pop();
@@ -151,8 +168,10 @@ export function borrowWriter(box, char, data, { size, outline = false, speed = 1
     slot.writer.hideCharacter({ duration: 0 });
   } else {
     slot = { data, target: h('div', { class: 'sk-target' }), dark: isDark() };
-    slot.writer = makeWriter(slot.target, char, () => slot.data, { size, outline, character: false, speed, delay });
+    slot.writer = makeWriter(slot.target, char, () => slot.data, { size, outline, character: false });
   }
+  retime(slot.writer);
+  lent.add(slot);
   box.target.replaceWith(slot.target);
   box.target = slot.target;
   let released = false;
@@ -168,6 +187,7 @@ export function borrowWriter(box, char, data, { size, outline = false, speed = 1
         /* nothing to stop */
       }
       slot.target.remove();
+      lent.delete(slot);
       free.push(slot);
     },
   };

@@ -9,6 +9,8 @@ import { copyText } from '../ui/clipboard.js';
 import * as store from '../data/store.js';
 import { KAI_FONTS, applyKaiFont, fontStatus } from '../ui/kai-font.js';
 import { SCOPES } from './practice/session.js';
+import { STROKE_LEVELS, strokeLevel, speedLabel } from '../core/speed.js';
+import { setStrokeSpeed } from '../ui/speed.js';
 
 export const VERSION = '0.3';
 
@@ -316,8 +318,20 @@ export default async function create() {
     }),
     section({
       header: 'Writing',
-      footer: 'Writing checks every stroke you draw: its place, shape and direction, in order.',
+      footer: 'Stroke speed is used everywhere strokes are written: the word page, Passages, Families, and the hints and answers of Write it, the writing mode and tests. At 1× a stroke takes about a second. Writing checks every stroke you draw: its place, shape and direction, in order.',
       children: [
+        stackedRow(
+          'Stroke speed',
+          slider({
+            min: 0,
+            max: STROKE_LEVELS.length - 1,
+            step: 1,
+            value: STROKE_LEVELS.indexOf(strokeLevel(st.strokeSpeed)),
+            format: (i) => speedLabel(STROKE_LEVELS[i]),
+            onChange: (i) => setStrokeSpeed(STROKE_LEVELS[i]),
+            ariaLabel: 'Stroke speed',
+          }),
+        ),
         choiceRow('Show the stroke as a hint', 'writeHintAfter', HINT_AFTER, { sheetTitle: 'Hint', sheetFooter: 'After this many wrong tries on one stroke, the right stroke lights up. A card that needed hints keeps its review date instead of moving up.' }),
         choiceRow('Strictness', 'writeLeniency', LENIENCY, { sheetFooter: 'How close a drawn stroke must be to count. Lenient suits a finger on a small screen.' }),
         controlRow('Trace the outline', toggle({ checked: st.writeOutline, onChange: set('writeOutline'), label: 'Trace the outline' }), 'Start every character with a faint outline to trace over'),

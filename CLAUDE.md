@@ -65,12 +65,12 @@ app can be copied to the other:
   as a Passage. The count reads "24 words · 29 sentences" (`countsLabel`). They are newer than `js/core/extract.js` (which the lists use and
   which was not touched); only the Passages tab imports `js/core/grid/`. `layoutPassage` (the PDF)
   is in the copy but not used.
-- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi,wordcards}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
-  `js/ui/{files,strokes,word,drill,glyph,family,gaozhi,wordcards}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
+- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi,wordcards,speed}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
+  `js/ui/{files,strokes,word,drill,glyph,family,gaozhi,wordcards,speed}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
   `js/screens/{import,list-detail,families,family,passages,passage,passage-import}.js`, `js/screens/practice/{recall,write,pinyin,choose,match}.js`,
   `css/screens/{hanzi,families,passages}.css`, `tools/{update-sw,make-icons,make-strokes,make-parts}.mjs`, `icons/`,
   `data/strokes/`, `data/hsk/`, `data/parts/`, the tests in
-  `tests/unit/{lists,session,strokes,pinyincheck,choose,speech,search,drill,hsk,gaps,match,parts,passages,glyph,wordcards}.test.js` and
+  `tests/unit/{lists,session,strokes,pinyincheck,choose,speech,search,drill,hsk,gaps,match,parts,passages,glyph,wordcards,speed}.test.js` and
   `tests/e2e/flows.mjs`.
 
 ## Pronunciation
@@ -241,7 +241,7 @@ what was decided where that file was unclear are at its top).
   page opens: its radical black, the rest orange; a tap on a box draws that character again and
   shows its numbered diagram (cell i = strokes 0..i, the newest red with its number at the
   start of its median; the first character's at first). Play again (the whole word), One stroke
-  (of the chosen character), Slower, Hear it, then **Write it** (words of 1–4 characters that
+  (of the chosen character), the stroke speed control (see "Stroke speed"), Hear it, then **Write it** (words of 1–4 characters that
   all have data), the note that the order is the mainland standard, and what the old entry
   sheet showed: pinyin, meaning, the AI's "not sure" flag, character warnings, the example
   sentence, the characters under the word, the progress line (`statusOf`, `warningOf`). A
@@ -251,8 +251,8 @@ what was decided where that file was unclear are at its top).
   does nothing while a word page is loading; once up, the sheet covers the page. A swipe that
   starts on a box scrolls the sheet (`touch-action: manipulation` there; drawing boxes keep
   `none`). Back from Write it, the word is drawn again. Under the characters: **Families** (see
-  "Families"). One stroke draws the chosen character's next stroke (`glyph.stroke(i)`); Slower
-  = 0.5×.
+  "Families"). One stroke draws the chosen character's next stroke (`glyph.stroke(i)`). The Slower
+  button (0.5×) was replaced by the shared stroke speed on 2026-12-25.
 - **The stroke player** (`familyGlyph(data, size, { inherited, outline, dot, number, speed })` in
   `js/ui/glyph.js`, asked for on 2026-12-21 from the owner's reference video of 青): plain SVG
   moved with `requestAnimationFrame` (no Hanzi Writer: nothing to pool, nothing added to
@@ -271,16 +271,19 @@ what was decided where that file was unclear are at its top).
   the character whole; a stroke in progress resolves `false`, so nothing waiting on it hangs).
   The pen line is clipped to the stroke's shape, so the KaiTi shapes stay as they are.
   Used by the word page (radical colours, outline, dot, number, speed 1), the Passages pop-up
-  (the same, at the Strokes speed) and the Families tab (rows: dot only, speed 2.5; the root:
-  dot and number, speed 1.5). **Radical colours** come from `radicalStrokes(ch, count)` in
+  (the same) and the Families tab (rows: dot only, 2.5 × the stroke speed; the root: dot and
+  number, 1.5 ×). `speed` may be a function, read at every stroke: every screen passes
+  `strokeSpeed` (js/ui/speed.js), so a change applies from the next stroke. **Radical colours** come from `radicalStrokes(ch, count)` in
   `js/data/parts.js` (parts.json's sixth field); all black when the character is its own
   radical (人, 米) or has none marked.
-- **Writers are pooled** (`borrowWriter(box, char, data, { size, outline, speed, delay })` in
+- **Writers are pooled** (`borrowWriter(box, char, data, { size, outline })` in
   `js/ui/strokes.js` → `{ writer, release() }`): Hanzi Writer 3.7.3 adds a `mouseup` and a
   `touchend` listener to `document` for every writer and never removes them, so a writer is
   never freed (about 30 KB, measured). A released writer is reused with `setCharacter()` (no new
   listeners), recoloured when the theme changed, its outline shown or hidden; one pool per box
-  size and speed. Write it releases its writers at
+  size. Each lent writer gets the shared stroke speed (`retime`: `hanziWriterTiming`, set on
+  its `_options`, which Hanzi Writer reads each time it draws; a unit test checks the vendor
+  file), again whenever the setting changes. Write it releases its writers at
   every step, the writing mode 450 ms after its card has slid out (it must not go blank while
   still visible). Never create a writer with `makeWriter` where `borrowWriter` can be used.
 - **Write it** (`js/core/drill.js` = the order, pure; `js/ui/drill.js` = the view, in the same
@@ -297,7 +300,8 @@ what was decided where that file was unclear are at its top).
   "The word". Strictness (`writeLeniency`) applies; nothing is saved (no progress, no history).
   "I know it" and "Show the stroke" ignore taps for 400 ms after a step starts (the second tap
   of a double tap on Write it, I know it or Again from memory lands where they are). Hints draw
-  the stroke at `strokeHighlightSpeed` 0.6 (the default flashes it in half a second).
+  the stroke at the shared stroke speed (×2, see "Stroke speed"); the control "Hints" sits under
+  the step's buttons (hidden on the end screen).
 - **Writing mode** (`write`): cards for entries in scope whose word has 1–4 Chinese characters
   all with data (`writableChars`; a card remembers its `chars`). One 田字格 per character; the
   quiz runs on one character at a time (`leniency`, `showHintAfterMisses` from the settings,
@@ -307,6 +311,27 @@ what was decided where that file was unclear are at its top).
   it**, which opens the word page straight into Write it. The stroke data of a session's cards
   is fetched once in `practice.js` and passed as `ctx.strokes`. `touch-action: none` on the box
   so drawing never scrolls.
+
+## Stroke speed (one setting everywhere)
+
+Asked for on 2026-12-25 (the owner's picks: one shared setting, nine levels, tests follow it with
+no control, Hanzi Writer screens keep their even pen).
+
+- **Levels** (`js/core/speed.js`, pure): `STROKE_LEVELS` 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2,
+  2.5, 3 (1 = the reference video's pace, about 1 s for a middle stroke, `strokeSeconds`).
+  `strokeLevel(value)` turns a saved value into the nearest level (an old Passages key such as
+  'slow' too; else 1), `stepLevel(v, ±1)`, `speedLabel` ("0.75×").
+- **Setting** `strokeSpeed` (default 1). `loadSettings()` carries an old `passageSpeed` over
+  while no `strokeSpeed` is saved (also from a backup restored on a device without one).
+- **The control** (`speedControl({ label, onChange })` in `js/ui/speed.js`): "Strokes – 0.75× +",
+  one level per tap, the ends disabled; every control on the screen follows the setting. On the
+  word page (in place of Slower), the Passages panel, the family page (beside Play; not with
+  reduced motion), Write it ("Hints") and the writing mode ("Hints and answer"); Settings →
+  Writing has a slider with nine stops. Tests use the setting with no control.
+- **Hanzi Writer** (`hanziWriterTiming`): its speed 1 is about three times our 1×, so
+  `strokeAnimationSpeed` = 0.32 × level, `delayBetweenStrokes` = 300 / level ms, hints
+  (`strokeHighlightSpeed`) twice the answer's speed. Its pen stays even (it cannot ease).
+- The family tree's pause after each row is 120 ms ÷ the level; the twig's 220 ms is not.
 
 ## HSK dictionary (data and rules)
 
@@ -551,12 +576,10 @@ sound buttons), and a **Word list** mode (below), chosen before the text is past
   when there is no room, never past the edges, never over the corner button (`avoid`: it moves
   up above it). It is drawn by the stroke player (`familyGlyph`, `js/ui/glyph.js`: the radical
   black, the rest orange, the outline, the green dot and number, the dashed 田 lines), in a card
-  like `fm-head-box`, written with `play()` at `STROKE_SPEEDS[passageSpeed]` (`speed`: `slowest`
-  0.25, `slow` 0.5, `normal` 1 = the reference video's pace, about 1 s a stroke (since
-  2026-12-21; before, 1 was the Families pace, 2.75× faster), `quick` 1.5, `fast` 2; an unknown
-  value is `normal`); only the tapped character's stroke data is loaded. A tap on the pop-up writes it again; a tap on another character moves
+  like `fm-head-box`, written with `play()` at the shared stroke speed (see "Stroke speed"; until
+  2026-12-25 five Passages speeds, setting `passageSpeed`); only the tapped character's stroke data is loaded. A tap on the pop-up writes it again; a tap on another character moves
   it there (an older load that finishes late is dropped); a tap anywhere else, scrolling more
-  than 24 px, a speed change, Compare, a redraw and leaving the page close it and give the
+  than 24 px, Compare, a redraw and leaving the page close it and give the
   writer back. A character without data shows still, with a note. The tapped box turns accent.
 - **Compare** (`gz-compare`): every row also has print boxes (`gz-print`, hidden otherwise) in
   grid line 3 (the rule is `.gz-box.gz-print`: with one class it lost to `.gz-box`'s `display:
@@ -570,8 +593,8 @@ sound buttons), and a **Word list** mode (below), chosen before the text is past
   `chinese-practice-1.passage.draft.<id|new>`); `passage` (`{ passageId }`: the grid, and the
   corner button `.ps-fab` (48 px, `--safe-bottom` + 14 px from the bottom, on the screen, not in
   the scrolling part, `CONTROLS_ICON`; class `lit` = accent while Pinyin, Compare or Translation
-  is on) with its panel `.ps-panel` above it: the chips Pinyin, Compare and Translation, Strokes
-  (five speeds, setting `passageSpeed`), Boxes per row (setting `passageColumns`), the gesture
+  is on) with its panel `.ps-panel` above it: the chips Pinyin, Compare and Translation, the stroke speed control
+  (`speedControl`, the shared setting), Boxes per row (setting `passageColumns`), the gesture
   hint. A pointerdown outside the panel closes it and is swallowed (capture phase on the screen:
   `stopPropagation`, then the next click is cancelled), Escape too; opening it closes the
   pop-up. The scrolling part has 88 px more room at the bottom so the button never covers the
@@ -667,7 +690,7 @@ characters in the older Taiwan form (真 as 眞, also 慎 填 嗔 瞋 稹 滇). 
 // Settings (store "settings"; defaults in js/data/store.js DEFAULT_SETTINGS):
 { theme: 'system'|'light'|'dark', scope: 'words'|'chars'|'all', reviewLimit: 20, autoAdvance: 0, showPrint: true,
   writeOutline: false, writeHintAfter: 3, writeLeniency: 1, pinyinTones: true, voiceURI: '', speechRate: 0.9, autoSpeak: true, passageColumns: 18,
-  passageSpeed: 'normal' }
+  strokeSpeed: 1 }
 // Passage (store "passages"): rawText is the pasted text, read again with readPassage each time
 { id, name, rawText, createdAt, updatedAt }
 // Test (store "tests", key id): a test file's JSON (docs/tests.md) plus importedAt
@@ -754,10 +777,10 @@ restored after iOS evicts the app; modals from the bottom).
 index.html, manifest.webmanifest, sw.js
 css/app.css, css/screens/*.css           design system; hanzi.css = fonts + Chinese pieces; families.css; passages.css
 js/app.js                                boot: database, settings, theme, router, service worker
-js/core/   extract.js pinyin.js listedit.js (Hanzi Grid) · util.js srs.js text.js (Vocab Studio) · lists.js strokes.js pinyincheck.js choose.js drill.js hsk.js gaps.js match.js parts.js gaozhi.js (new)
+js/core/   extract.js pinyin.js listedit.js (Hanzi Grid) · util.js srs.js text.js (Vocab Studio) · lists.js speed.js strokes.js pinyincheck.js choose.js drill.js hsk.js gaps.js match.js parts.js gaozhi.js (new)
 js/core/grid/ passage.js extract.js pinyin.js layout.js parts-of-speech.js (Hanzi Grid's tab 3, unchanged)
 js/data/   db.js store.js chars.js sample.js strokes.js hsk.js parts.js
-js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js strokes.js word.js drill.js speech.js glyph.js family.js gaozhi.js testq.js
+js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js speed.js strokes.js word.js drill.js speech.js glyph.js family.js gaozhi.js testq.js
 js/screens/ today.js lists.js import.js list-detail.js families.js family.js passages.js passage.js passage-import.js settings.js index.js tests.js test.js test-run.js test-results.js
 js/screens/practice/ session.js practice.js recall.js write.js pinyin.js choose.js cloze.js match.js results.js
 vendor/ hanzi-writer.esm.js (+ licence, VERSIONS.txt)
@@ -785,7 +808,7 @@ pronunciation section and voice sheet (no voices in headless Chromium) → the L
 tab (side forms drawn) → the 见 family (视 现 觉 观 规 览; 现 blue, its 4 strokes of 见 black) → a tap grows
 觉 → 现's word page, its Families chips (王, 见), 见's family inside the sheet and back → the
 search (water: 氵; 请: 讠 青) → 言字旁's family → Passages (paste a dialogue, Save, the rows of the
-18-box PDF, the corner button's panel with five speeds, a tap outside closes it and does nothing
+18-box PDF, the corner button's panel with the stroke speed (1×, + 1.25×, – 1×), a tap outside closes it and does nothing
 else, Pinyin with 这儿 zhè r and the button lit, a tap pops up 商 being written, a tap on 李 moves
 it, a tap elsewhere closes it, a long press opens 商's word page, hold 王 and drag to 好: five boxes
 picked and no word page, Compare with 18 print boxes and no pinyin,
@@ -839,6 +862,10 @@ transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/out
    and the Passages pop-up, a green pen dot, the stroke number, an outline and an eased pen (the
    owner's 青 video), the Family tree that develops row by row. Not verified: anything in a
    browser (no Chromium in that session; the browser test's new checks were written, not run).
+3h. **Stroke speed everywhere** — done (2026-12-25; see "Stroke speed"): one setting, nine
+   levels, the – / + control on every stroke screen, a Settings slider, Hanzi Writer converted.
+   Not verified: anything in a browser (no Chromium; the browser test's checks were written,
+   not run), how the speeds feel on the owner's iPhone.
 5. **Polish:** the AI prompt flow (Copy prompt / paste reply, filling in pinyin, meanings and
    example sentences like Hanzi Grid), README checklist on the owner's iPhone, a shared
    character bank across lists.

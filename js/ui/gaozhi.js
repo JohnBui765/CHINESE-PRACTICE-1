@@ -10,6 +10,7 @@
 // as on the Families tab.
 import { h } from './dom.js';
 import { familyGlyph } from './glyph.js';
+import { strokeSpeed } from './speed.js';
 import { strokeData } from '../data/strokes.js';
 import { radicalStrokes } from '../data/parts.js';
 
@@ -265,16 +266,6 @@ function defaultPointAt(x, y) {
 
 /* ---------- the stroke pop-up ---------- */
 
-// The five speeds of the speed bar: how fast the strokes are written (1 = the pace of the
-// owner's reference video, about 1 s a stroke; see ui/glyph.js). The keys are the saved setting.
-export const STROKE_SPEEDS = {
-  slowest: { speed: 0.25, label: '0.25×' },
-  slow: { speed: 0.5, label: '0.5×' },
-  normal: { speed: 1, label: '1×' },
-  quick: { speed: 1.5, label: '1.5×' },
-  fast: { speed: 2, label: '2×' },
-};
-
 // The pop-up's size in px, in proportion to the passage: about 4½ boxes of `boxWidth` px, at
 // least 120 px (small boxes on a phone) and at most 220 px (big boxes on a computer).
 export function popupSize(boxWidth) {
@@ -297,12 +288,13 @@ export function popupPlace(boxRect, area, size, gap = 10, margin = 8, avoid = nu
 }
 
 // host: the screen element (the pop-up is placed inside it); scroller: its scrolling part.
-// speedOf(): a key of STROKE_SPEEDS. avoid(): a rect (relative to the screen) the pop-up keeps
+// The strokes are written at the app's shared stroke speed (strokeSpeed, js/ui/speed.js), read at
+// every stroke. avoid(): a rect (relative to the screen) the pop-up keeps
 // clear of, such as the corner button, or null. The character is drawn by the stroke player
 // (familyGlyph: its radical black, the rest orange, the outline, the green pen dot and the
 // stroke's number), in a card with the dashed 田 lines (plain SVG: nothing to pool, nothing left
 // behind). Returns { show(boxEl), hide(), replay(), isOpen() }.
-export function strokePopup(host, scroller, { speedOf, avoid = () => null }) {
+export function strokePopup(host, scroller, { avoid = () => null } = {}) {
   const el = h('div', { class: 'gz-pop', hidden: true, role: 'dialog', 'aria-label': 'Stroke order' });
   host.appendChild(el);
   let glyph = null;
@@ -338,10 +330,9 @@ export function strokePopup(host, scroller, { speedOf, avoid = () => null }) {
     if (id !== run) return;
     drop();
     if (data) {
-      const { speed } = STROKE_SPEEDS[speedOf()] || STROKE_SPEEDS.normal;
       const black = await radicalStrokes(ch, data.strokes.length);
       if (id !== run) return;
-      glyph = familyGlyph(data, size, { inherited: black, label: ch, speed, outline: true, dot: true, number: true });
+      glyph = familyGlyph(data, size, { inherited: black, label: ch, speed: strokeSpeed, outline: true, dot: true, number: true });
       el.replaceChildren(glyph.el);
       el.hidden = false;
       glyph.play();

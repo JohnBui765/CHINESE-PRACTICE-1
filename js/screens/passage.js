@@ -2,7 +2,8 @@
 // break on its PDF. Made for reading and visual revision, without leaving the page:
 //   - a tap on a character: a large box pops up over the page and writes it stroke by stroke
 //     (a tap on the box writes it again; a tap elsewhere or a scroll closes it; a tap on another
-//     character moves it there). Five stroke speeds, 0.25× to 2×.
+//     character moves it there). The stroke speed is the app's shared one (nine levels, 0.25× to
+//     3×, js/ui/speed.js): a change in the panel applies from the next stroke.
 //   - a long press: the character glows; lift there for its word page (meaning, numbered
 //     strokes, Write it, Families), or drag across more characters and lift to hear them.
 //   - Pinyin: the answer key's pinyin over each box (hidden at first, like the PDF's practice page).
@@ -29,7 +30,8 @@ import { showWord } from '../ui/word.js';
 import { entryForChar } from '../ui/family.js';
 import { wordCardsView } from '../ui/wordcards.js';
 import { viewOf, lineEntry } from '../core/wordcards.js';
-import { gaozhiGrid, boxGestures, strokePopup, STROKE_SPEEDS, CONTROLS_ICON } from '../ui/gaozhi.js';
+import { gaozhiGrid, boxGestures, strokePopup, CONTROLS_ICON } from '../ui/gaozhi.js';
+import { speedControl } from '../ui/speed.js';
 import { speak, stop as stopSpeech } from '../ui/speech.js';
 import * as store from '../data/store.js';
 import { readPassage, gaozhiRows, columnsOf, paragraphSentences, sentenceOf, PASSAGE_COLUMNS } from '../core/gaozhi.js';
@@ -63,7 +65,6 @@ export default async function create(params, ctx = {}) {
   let view = viewOf(record.kind, passage);
   let grid = null;
 
-  const speedOf = () => (STROKE_SPEEDS[store.settings().passageSpeed] ? store.settings().passageSpeed : 'normal');
   const pinyinChip = chip({ label: 'Pinyin', className: 'ps-chip', onTap: () => togglePinyin() });
   const compareChip = chip({ label: 'Compare', className: 'ps-chip', onTap: () => toggleCompare() });
   const translationChip = chip({ label: 'Translation', className: 'ps-chip', onTap: () => toggleTranslation() });
@@ -73,15 +74,7 @@ export default async function create(params, ctx = {}) {
     ariaLabel: 'Boxes per row',
     onChange: (n) => store.setSetting('passageColumns', n),
   });
-  const speed = segmented({
-    options: Object.entries(STROKE_SPEEDS).map(([value, { label }]) => ({ value, label })),
-    value: speedOf(),
-    ariaLabel: 'Stroke speed',
-    onChange: (v) => {
-      popup.hide();
-      store.setSetting('passageSpeed', v);
-    },
-  });
+  const speed = speedControl();
   const gridHost = h('div', { class: 'gz-wrap' });
 
   const s = screen({
@@ -99,7 +92,7 @@ export default async function create(params, ctx = {}) {
     'div',
     { class: 'ps-panel', id: `ps-panel-${record.id}`, role: 'dialog', 'aria-label': 'Passage view', hidden: true },
     h('div', { class: 'ps-chips' }, pinyinChip, compareChip, translationChip),
-    h('div', { class: 'ps-control' }, h('span', { class: 'ps-control-label' }, 'Strokes'), speed),
+    h('div', { class: 'ps-control' }, speed),
     h('div', { class: 'ps-control' }, h('span', { class: 'ps-control-label' }, 'Boxes per row'), cols),
     h('p', { class: 'ps-hint' }),
   );
@@ -116,7 +109,7 @@ export default async function create(params, ctx = {}) {
 
   /* ---------- the pop-up, the gestures ---------- */
 
-  const popup = strokePopup(s.el, s.scroll, { speedOf, avoid: () => fab.getBoundingClientRect() });
+  const popup = strokePopup(s.el, s.scroll, { avoid: () => fab.getBoundingClientRect() });
   // The boxes from one picked box to another glow while the finger drags.
   const picking = (first, last) => {
     for (const el of gridHost.querySelectorAll('.gz-picked')) el.classList.remove('gz-picked');
@@ -272,7 +265,6 @@ export default async function create(params, ctx = {}) {
     popup.hide();
     const columns = columnsOf(store.settings().passageColumns);
     cols.setValue(columns);
-    speed.setValue(speedOf());
     if (reading.active) reading.stop();
     hint.textContent =
       view === 'cards'

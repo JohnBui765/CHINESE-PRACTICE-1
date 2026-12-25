@@ -14,6 +14,7 @@ import { button, chip, sheet } from './components.js';
 import { speak } from './speech.js';
 import { gridBox, diagramRow, rowBoxSize } from './strokes.js';
 import { familyGlyph } from './glyph.js';
+import { speedControl, strokeSpeed } from './speed.js';
 import { drillView } from './drill.js';
 import { familyView, familyTitle, entryForChar } from './family.js';
 import * as store from '../data/store.js';
@@ -142,7 +143,6 @@ async function open(entry, { entries, progress, drill }) {
   const drawable = items.filter((it) => it.data);
   const size = rowBoxSize(chars.length, width);
   let selected = null;
-  let slow = false;
   let run = 0; // the "draw the word" sequence running now; a newer one (or a tap) stops it
   let nextStroke = 0;
 
@@ -171,7 +171,7 @@ async function open(entry, { entries, progress, drill }) {
   // One stroke player per character, in its box (plain SVG: nothing to give back).
   function makeGlyphs() {
     for (const it of drawable) {
-      it.glyph = familyGlyph(it.data, size, { inherited: it.black, label: it.ch, grid: false, outline: true, dot: true, number: true, speed: slow ? 0.5 : 1 });
+      it.glyph = familyGlyph(it.data, size, { inherited: it.black, label: it.ch, grid: false, outline: true, dot: true, number: true, speed: strokeSpeed });
       it.box.target.replaceChildren(it.glyph.el);
     }
   }
@@ -223,24 +223,13 @@ async function open(entry, { entries, progress, drill }) {
     await selected.glyph.stroke(i);
   }
 
-  const slowBtn = button({
-    label: 'Slower',
-    icon: 'clock',
-    variant: 'plain',
-    onTap: () => {
-      slow = !slow;
-      slowBtn.querySelector('span').textContent = slow ? 'Normal speed' : 'Slower';
-      for (const it of drawable) it.glyph.setSpeed(slow ? 0.5 : 1);
-      playAll();
-    },
-  });
   const controls = drawable.length
     ? h(
         'div',
         { class: 'wd-controls' },
         button({ label: 'Play again', icon: 'play', variant: 'tinted', onTap: () => playAll() }),
         button({ label: 'One stroke', icon: 'arrowRight', variant: 'tinted', onTap: () => oneStroke() }),
-        slowBtn,
+        speedControl(),
         button({ label: 'Hear it', icon: 'speaker', variant: 'plain', onTap: () => say(entry.word) }),
       )
     : h('div', { class: 'wd-controls' }, button({ label: 'Hear it', icon: 'speaker', variant: 'plain', onTap: () => say(entry.word) }));

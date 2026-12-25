@@ -888,3 +888,50 @@ html.kb-open .practice-stage {
 .mt-cell.missed { border-color: var(--orange); background: var(--orange-tint); }
 .mt-board.sorted .mt-cell { cursor: pointer; }
 .mt-say { align-self: center; flex: none; }
+
+/* ---------- the stroke speed control (js/ui/speed.js), the same on every stroke screen ---------- */
+.spd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 6px 4px 14px;
+  border-radius: 22px;
+  background: var(--accent-tint);
+  color: var(--accent-on-tint);
+  font-size: 15px;
+  box-sizing: border-box;
+}
+.spd-label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+.spd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--accent-on-tint);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.spd-btn:active { background: var(--press); }
+.spd-btn:disabled { opacity: 0.35; cursor: default; }
+.spd-value {
+  min-width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--label);
+  font-weight: 600;
+}
+.wd-controls .spd { flex: 1 1 100%; max-width: 420px; }
+.fm-controls .spd { flex: 1 1 220px; max-width: 320px; }
+.dr-speed, .wr-speed { margin: 12px auto 0; max-width: 420px; width: 100%; }
+.dr-speed[hidden] { display: none; }

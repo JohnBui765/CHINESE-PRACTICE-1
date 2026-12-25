@@ -4,6 +4,7 @@
 // things under starts with "chinese-practice-1": the database, the localStorage keys, the
 // caches. It never reads or deletes anything with another name.
 import * as db from './db.js';
+import { strokeLevel } from '../core/speed.js';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   theme: 'system', // 'system' | 'light' | 'dark'
@@ -19,7 +20,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   speechRate: 0.9, // 0.5 .. 1.2
   autoSpeak: true, // say the word when the answer is shown
   passageColumns: 18, // Passages tab: boxes per row (15, 18 or 20, as on Hanzi Grid's 12, 10 and 8.5 mm PDFs)
-  passageSpeed: 'normal', // Passages tab: how fast the pop-up writes a character ('slowest' 0.25×, 'slow' 0.5×, 'normal', 'quick' 1.5×, 'fast' 2×)
+  strokeSpeed: 1, // how fast strokes are written everywhere: one of STROKE_LEVELS in js/core/speed.js (0.25× .. 3×)
   kaiFont: 'kaiti', // the handwriting font: 'kaiti' (Windows' KaiTi, when the device has it) or 'ukai' (the backup)
 });
 
@@ -199,6 +200,10 @@ export async function loadSettings() {
   for (const { key, value } of rows) {
     if (key in DEFAULT_SETTINGS) settingsCache[key] = value;
   }
+  // The Passages tab's stroke speed became the shared stroke speed (December 2026): the old
+  // pick ('slow', 'fast'...) carries over until a new one is saved.
+  const old = rows.find((r) => r.key === 'passageSpeed');
+  if (old && !rows.some((r) => r.key === 'strokeSpeed')) settingsCache.strokeSpeed = strokeLevel(old.value);
   return { ...settingsCache };
 }
 
@@ -289,7 +294,7 @@ export async function importAll(data, { mode = 'merge' } = {}) {
   if (mode === 'replace') {
     // One transaction: an interruption never leaves the data half wiped.
     const settingsRows = Object.entries(data.settings || {})
-      .filter(([key]) => key in DEFAULT_SETTINGS)
+      .filter(([key]) => key in DEFAULT_SETTINGS || key === 'passageSpeed') // passageSpeed: read by loadSettings()
       .map(([key, value]) => ({ key, value }));
     await db.replaceAll({ lists, progress, history: history.map(({ id, ...rest }) => rest), passages, tests, testRuns }, { settings: settingsRows });
     await loadSettings();

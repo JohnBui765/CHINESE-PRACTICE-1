@@ -3,10 +3,12 @@
 // direction). A wrong stroke is refused; after some misses the right stroke lights up as a hint.
 // Result: no mistakes and no outline = right; mistakes, the outline or a hint = correct but
 // hinted (the card keeps its box); "Can't remember", or three hints, = wrong. A card that was
-// not perfect offers "Learn it": the word page opens on its writing practice.
+// not perfect offers "Learn it": the word page opens on its writing practice. Hints and the
+// answer are drawn at the shared stroke speed (js/ui/speed.js), set on the card too.
 import { h } from '../../ui/dom.js';
 import { button } from '../../ui/components.js';
 import { gridBox, borrowWriter } from '../../ui/strokes.js';
+import { speedControl } from '../../ui/speed.js';
 import { showWord } from '../../ui/word.js';
 import { pinyinLabel } from '../../core/lists.js';
 import { pinyinNode } from './recall.js';
@@ -57,6 +59,8 @@ export function render(card, ctx) {
     h('div', { class: 'wr-boxes' }, boxes.map((b) => b.el)),
     status,
     h('div', { class: 'wr-controls' }, outlineBtn, learnBtn),
+    // How fast a hint flashes and the answer is drawn ("Can't remember"): the shared stroke speed.
+    h('div', { class: 'wr-speed' }, speedControl({ label: 'Hints and answer' })),
     answer,
   );
 

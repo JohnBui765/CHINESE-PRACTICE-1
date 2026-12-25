@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { readPassage, gaozhiRows, columnsOf, passageCounts, countsLabel, checksFor, canSave, paragraphSentences, sentenceOf, DEFAULT_COLUMNS } from '../../js/core/gaozhi.js';
 import { toPassageText } from '../../js/core/grid/passage.js';
-import { pinyinScale, popupPlace, popupSize, boxGestures, STROKE_SPEEDS, HOLD_MS } from '../../js/ui/gaozhi.js';
+import { pinyinScale, popupPlace, popupSize, boxGestures, HOLD_MS } from '../../js/ui/gaozhi.js';
 import * as store from '../../js/data/store.js';
 
 const DIALOGUE = `# 在商店 | Zài shāngdiàn | At the shop
@@ -172,12 +172,6 @@ test('the stroke pop-up: above the tapped box, below it when there is no room, n
   assert.equal(low.top + 120 <= fab.top, true);
   // A pop-up nowhere near the button is not moved.
   assert.deepEqual(popupPlace({ left: 180, right: 200, top: 500, bottom: 520, width: 20, height: 20 }, area, 188, 10, 8, fab), { left: 96, top: 302, below: false });
-});
-
-test('five stroke speeds, slowest to fastest; the three saved before keep their speed', () => {
-  assert.deepEqual(Object.keys(STROKE_SPEEDS), ['slowest', 'slow', 'normal', 'quick', 'fast']);
-  assert.deepEqual(Object.values(STROKE_SPEEDS).map((v) => v.speed), [0.25, 0.5, 1, 1.5, 2]);
-  assert.deepEqual(Object.values(STROKE_SPEEDS).map((v) => v.label), ['0.25×', '0.5×', '1×', '1.5×', '2×']);
 });
 
 // A stand-in for the grid element: listeners by name, events with a target that knows its box.
@@ -353,7 +347,7 @@ test('passages are stored, backed up and restored', async () => {
   await store.importAll({ ...backup, passages: [{ id: 'bad' }] }, { mode: 'merge' });
   assert.equal(await store.getPassage('bad'), null);
   assert.equal(store.settings().passageColumns, 18);
-  assert.equal(store.settings().passageSpeed, 'normal');
+  assert.equal(store.settings().strokeSpeed, 1);
 });
 
 test('a word list, the second way: every line its own row with its own pinyin (Bài 12)', async () => {
