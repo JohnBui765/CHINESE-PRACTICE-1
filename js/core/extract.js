@@ -17,6 +17,10 @@
 //   nothing,        // the reason on a "# nothing to copy: ..." line, else ''
 // }
 // Entry = { word, pinyin, said, meaning, page, unsure, compare, other, depth }
+//   partOfSpeech, separable: from the column between the pinyin and the meaning, when the line
+//          has one ("女朋友 | nǚ péngyou | n. | girlfriend"; "睡觉 | shuìjiào | v. sep. | to
+//          sleep"); see js/core/pos.js. Missing when the line has none. Hanzi Drill's own
+//          addition (2026-12-27): Hanzi Grid's copy of this file does not read it.
 //   word:  Chinese characters; a sentence also keeps its punctuation ("你好！"), one box each.
 //   depth: 0 = a word or sentence; 1 = a part of the entry above it, from a "> " line (a
 //          character of a word, or a chunk of a sentence); 2 = a part of a part (">> ").
@@ -25,6 +29,8 @@
 // An entry may also have an example sentence, from an "= " line under it:
 //   example, examplePinyin, exampleMeaning: the sentence (box text), its pinyin as said and its
 //   English; exampleUnsure: the AI ended that line with " ?". All missing when there is none.
+
+import { readPos, isPosText, posText } from './pos.js';
 
 // The format examples of prompts/worksheet.txt (words) and prompts/sentences.txt.
 // If the owner changes an example in a prompt, change it here too
@@ -40,7 +46,11 @@ const EXAMPLE_MARK = /FORMAT EXAMPLE \(made-up, not the answer\)/i;
 
 // Sentence punctuation stays in a text and gets its own box, as on Chinese composition paper.
 export const PUNCTUATION = '。，、！？：；“”‘’《》…—';
-const BOX_CHARS = new RegExp(`[\\u3400-\\u4DBF\\u4E00-\\u9FFF${PUNCTUATION}]`, 'g');
+// Capital Latin letters written right against a Chinese character are part of the word, one box
+// each: T恤, 卡拉OK, AA制, X光 (Hanzi Drill's addition, 2026-12-27). Letters on their own, or
+// after a space, are still dropped (pinyin, English).
+const CJK = '\\u3400-\\u4DBF\\u4E00-\\u9FFF';
+const BOX_CHARS = new RegExp(`[A-Z](?=[A-Z]*[${CJK}])|(?<=[${CJK}][A-Z]*)[A-Z]|[${CJK}${PUNCTUATION}]`, 'g');
 const HAS_PUNCTUATION = new RegExp(`[${PUNCTUATION}]`);
 // A text never starts with punctuation, except an opening quote or title mark (“你好”是…, 《…》).
 const LEADING_PUNCTUATION = new RegExp(`^[${[...PUNCTUATION].filter(ch => !'“‘《'.includes(ch)).join('')}]+`);
@@ -283,9 +293,11 @@ export function toLessonText(name, entries) {
     const start = entry.depth > 0 ? '>'.repeat(entry.depth) + ' ' : '';
     const pinyin = cleanColumn(entry.said ? `${entry.pinyin} → ${entry.said}` : entry.pinyin);
     const meaning = cleanColumn(entry.meaning);
+    const pos = posText(entry.partOfSpeech, entry.separable);
     const columns = [entry.word];
     // A sentence keeps its "|", so that reading the list back keeps its punctuation.
-    if (pinyin || meaning || isSentence(entry.word)) columns.push(pinyin);
+    if (pinyin || pos || meaning || isSentence(entry.word)) columns.push(pinyin);
+    if (pos) columns.push(pos);
     if (meaning) columns.push(meaning);
     out.push(start + columns.join(' | ').trimEnd());
     // Its example sentence goes right under it: "= sentence | pinyin | English". It always
@@ -484,7 +496,19 @@ function readColumns(line, withPage = false) {
   const { pinyin, said } = splitArrow(cleanPinyin(columns[wordIndex + 1]));
   entry.pinyin = pinyin;
   entry.said = said;
-  entry.meaning = cleanMeaning(columns.slice(wordIndex + 2));
+  // The part of speech, when the column after the pinyin is one and a meaning follows it (or it
+  // is written exactly as the app writes one: "国 | guó | n."). Otherwise that column is the
+  // meaning, as before.
+  let rest = columns.slice(wordIndex + 2);
+  if (rest.length >= 2 || (rest.length === 1 && isPosText(rest[0]))) {
+    const pos = readPos(rest[0]);
+    if (pos) {
+      entry.partOfSpeech = pos.value;
+      if (pos.separable) entry.separable = true;
+      rest = rest.slice(1);
+    }
+  }
+  entry.meaning = cleanMeaning(rest);
 
   if (withPage) {
     // "3" -> 3, "1. 3" -> 3 (the last number before the word column).
@@ -561,6 +585,10 @@ function makeResult(state, fallbackName, readAsReply) {
       head.said = entry.said;
     }
     if (!head.meaning) head.meaning = entry.meaning;
+    if (!head.partOfSpeech && entry.partOfSpeech) {
+      head.partOfSpeech = entry.partOfSpeech;
+      if (entry.separable) head.separable = true;
+    }
     if (head.page === null) head.page = entry.page;
     if (entry.unsure) head.unsure = true;
     if (!head.example && entry.example) {

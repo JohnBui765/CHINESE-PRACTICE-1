@@ -5,6 +5,7 @@
 // caches. It never reads or deletes anything with another name.
 import * as db from './db.js';
 import { strokeLevel } from '../core/speed.js';
+import { rereadForPos, POS_VERSION } from '../core/lists.js';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   theme: 'system', // 'system' | 'light' | 'dark'
@@ -21,6 +22,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   autoSpeak: true, // say the word when the answer is shown
   passageColumns: 18, // Passages tab: boxes per row (15, 18 or 20, as on Hanzi Grid's 12, 10 and 8.5 mm PDFs)
   strokeSpeed: 1, // how fast strokes are written everywhere: one of STROKE_LEVELS in js/core/speed.js (0.25× .. 3×)
+  passagePos: true, // Passages: show the part-of-speech tags next to the words
+  passageSaveList: true, // Passages: a word list added there is also saved as a practice list
   kaiFont: 'kaiti', // the handwriting font: 'kaiti' (Windows' KaiTi, when the device has it) or 'ukai' (the backup)
 });
 
@@ -69,12 +72,28 @@ export async function saveList(list, { touch = true } = {}) {
     lastPracticedAt: null,
     createdAt: now,
     ...list,
+    posVersion: POS_VERSION, // read with the part-of-speech column (upgradeLists)
   };
   if (touch || !value.updatedAt) value.updatedAt = now;
   await db.put('lists', value);
   requestPersistence();
   emit({ store: 'lists', id: value.id });
   return value;
+}
+
+// Once per list: a list saved before the part-of-speech column was read is read again from its
+// own text (see rereadForPos). Run at start and after a backup is restored. Returns how many
+// lists changed.
+export async function upgradeLists() {
+  let changed = 0;
+  for (const list of await db.getAll('lists')) {
+    if (list.posVersion === POS_VERSION) continue;
+    const entries = rereadForPos(list);
+    await db.put('lists', { ...list, ...(entries ? { entries } : {}), posVersion: POS_VERSION });
+    if (entries) changed++;
+  }
+  if (changed) emit({ store: 'lists' });
+  return changed;
 }
 
 export async function deleteList(id) {
@@ -317,6 +336,7 @@ export async function importAll(data, { mode = 'merge' } = {}) {
       history.filter((h) => !seen.has(`${h.at}|${h.listId}|${h.mode}`)).map(({ id, ...rest }) => rest),
     );
   }
+  await upgradeLists();
   emit({ store: 'all' });
   return { lists: lists.length };
 }

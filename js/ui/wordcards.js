@@ -13,11 +13,18 @@
 import { h } from './dom.js';
 import { boxSet } from './gaozhi.js';
 import { wordCards, stripRows, textCells } from '../core/wordcards.js';
+import { posTag } from './pos.js';
+import { rowTags, tagText } from '../core/postags.js';
 
 const YELLOW = { ch: '', kind: 'indent', joined: [], pinyin: '', sentence: null };
 
-export function wordCardsView(passage, { columns, showPinyin = false, compare = false, translation = false } = {}) {
+// index: the word-class index (js/core/postags.js) for the tags under the sentences; the word and
+// its tiles get the file's own part of speech in a box beside them (Hanzi Drill, 2026-12-27).
+// They show while showPos is on.
+export function wordCardsView(passage, { columns, showPinyin = false, compare = false, translation = false, showPos = false, index = null } = {}) {
   const boxes = boxSet();
+  const tagsOf = (rows) => (index ? rowTags(rows, (s) => tagText(passage.sentences[s] && passage.sentences[s].text, index)) : null);
+  const bigTag = (item) => (item && item.partOfSpeech ? h('div', { class: 'wl-pos' }, posTag(item, { size: 'big', button: true })) : null);
   let group = 0;
   const englishOf = (i) => (passage.sentences[i] && passage.sentences[i].meaning) || '';
   const gloss = (pinyin, meaning, cls) =>
@@ -33,12 +40,14 @@ export function wordCardsView(passage, { columns, showPinyin = false, compare = 
           'div',
           { class: 'wl-head' },
           h('div', { class: 'wl-word', style: { '--n': String(kai.length) } }, kai, sys),
+          bigTag(head),
           gloss(head.pinyin, head.meaning, 'wl-head-gloss'),
         ),
       );
     } else if (head) {
       // A long word (a sentence entry): an ordinary strip, its pinyin over the boxes.
-      parts.push(h('div', { class: 'wl-head wl-head-long' }, boxes.rows(stripRows(passage, head.s, columns), englishOf, group++)));
+      const rows = stripRows(passage, head.s, columns);
+      parts.push(h('div', { class: 'wl-head wl-head-long' }, boxes.rows(rows, englishOf, group++, tagsOf(rows)), bigTag(head)));
     }
     if (card.parts.length) {
       parts.push(
@@ -47,7 +56,8 @@ export function wordCardsView(passage, { columns, showPinyin = false, compare = 
           { class: 'wl-parts' },
           card.parts.map((part) => {
             const { kai, sys } = boxes.block(textCells(passage, part.s), group++);
-            return h('div', { class: 'wl-tile' }, h('div', { class: 'wl-word', style: { '--n': String(kai.length) } }, kai, sys), gloss(part.pinyin, part.meaning));
+            const tag = part.partOfSpeech ? h('div', { class: 'wl-pos wl-pos-tile' }, posTag(part, { size: 'small', button: true })) : null;
+            return h('div', { class: 'wl-tile' }, h('div', { class: 'wl-word', style: { '--n': String(kai.length) } }, kai, sys), tag, gloss(part.pinyin, part.meaning));
           }),
         ),
       );
@@ -58,13 +68,13 @@ export function wordCardsView(passage, { columns, showPinyin = false, compare = 
           'div',
           { class: 'wl-strip' },
           strip.label ? h('div', { class: 'wl-label kai', lang: 'zh' }, strip.label) : null,
-          boxes.rows(strip.rows, englishOf, group++),
+          boxes.rows(strip.rows, englishOf, group++, tagsOf(strip.rows)),
         ),
       );
     }
     return h('div', { class: 'wl-card' }, h('div', { class: 'gz', style: { '--cols': String(columns) } }, parts));
   });
 
-  const el = h('div', { class: ['wl-list', showPinyin && 'gz-show-py', compare && 'gz-compare', translation && 'gz-show-tr'], lang: 'zh-CN' }, cards);
+  const el = h('div', { class: ['wl-list', showPinyin && 'gz-show-py', compare && 'gz-compare', translation && 'gz-show-tr', showPos && 'gz-show-pos'], lang: 'zh-CN' }, cards);
   return boxes.view(el);
 }

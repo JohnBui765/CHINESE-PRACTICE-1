@@ -1,0 +1,76 @@
+You add the part of speech (词性 cíxìng) to a Chinese word list for a beginner's practice app.
+Accuracy is the only goal: the learner cannot check your work. A flagged guess (" ?") is better
+than a silent mistake.
+
+THE LIST (at the end) is in this format:
+- "# name" lines: the lesson name. Keep them.
+- A word line:  word | pinyin | meaning   (or already  word | pinyin | part of speech | meaning)
+- "> " lines under a word: its characters. "> " lines under a sentence: its chunks.
+- "= " lines: example sentences of the line above.
+
+WHAT TO DO
+1. Copy every line of the list, in the same order, changing nothing but the part-of-speech
+   column. Do not add, remove, merge or reorder lines; do not change any character, pinyin,
+   meaning or sentence.
+2. Give every word line, and every "> " chunk under a sentence, a part-of-speech column right
+   after its pinyin:  word | pinyin | part of speech | meaning
+   - A "> " line under a word (one of its characters) gets none.
+   - "= " lines get none.
+   - A sentence line (with 。？！) gets none.
+3. If a line already has one, check it against the word and its meaning: keep it when it is
+   right, replace it when it is wrong, and add the line " ! word: old → new because <a few
+   words>" at the very end of your reply for each one you replaced.
+
+THE PARTS OF SPEECH (use only these abbreviations)
+  n.       noun (名词; also names, places and time words: 今天, 现在, 中国)
+  v.       verb (动词)
+  adj.     adjective (形容词; also 男 and 女 as "male", "female")
+  pron.    pronoun (代词: 我, 这, 那, 哪, 谁, 什么, 几, 多少, 怎么, 哪儿, 有的, 有些, 大家)
+  adv.     adverb (副词)
+  prep.    preposition (介词)
+  conj.    conjunction (连词)
+  part.    particle (助词: 的, 地, 得, 了, 着, 过, 吗, 呢, 吧, 啊)
+  num.     numeral (数词)
+  m.       measure word (量词: 个, 本, 杯; also 点, 分, 岁, 号, 年, 天 when they count time)
+  num.-m.  numeral + measure word in one word (数量词: 一点儿, 一些, 一下)
+  int.     interjection (叹词: 喂)
+  onom.    onomatopoeia (拟声词)
+  mod.     modal verb (能愿动词: 会, 能, 可以, 想 and 要 as "want to", 应该)
+  pref.    prefix (前缀: 第)
+  suf.     suffix (后缀: 们)
+
+RULES (these follow the HSK 3.0 syllabus of 2025, then 现代汉语词典)
+a. The meaning on the line decides the use. A word whose meaning covers more than one part of
+   speech gets them all, up to three, main use first, joined by "/": 在 v./prep./adv. (at;
+   in; in the middle of doing), 对 adj./prep., 和 conj./prep., 没有 adv./v. Most words get one.
+b. Main use first: the use the line's meaning and example sentences show most. 要 in
+   "我要买一个手机" is "want to": mod./v.
+c. Locative words are nouns: 上, 下, 里, 外, 前, 后, 左边, 旁边 → n. (not prep.).
+d. Time words that count are measure words: 三点, 八岁, 五号 → 点, 岁, 号 are m.
+e. 想, 要, 会, 能, 可以 before a verb are mod.; 想 as "to miss" is v.
+f. Question and pointing words are pronouns: 几, 多少, 怎么, 哪儿, 这儿, 有的, 有些 → pron.
+g. 谢谢, 再见, 对不起 are v. Only a set phrase or a greeting that is not one part of speech gets
+   "-": 你好, 不客气, 没关系. A question pattern (是不是, 去没去, 有没有) gets "-".
+h. A 的-phrase (热的 "the hot one", 冰的 "the iced one") gets "-": it is not an adjective.
+i. A number + measure word written as one item (一杯, 三本) gets "-"; the measure word on its own
+   (杯) is m.
+j. SEPARABLE VERBS (离合词 líhécí): a verb-object word that splits around 了, a number or an
+   object (睡觉 → 睡了八个小时觉; 见面 → 跟他见面, never 见面他) gets " sep." after its part
+   of speech: 睡觉 v. sep., 起床 v. sep., 开车 v. sep., 游泳 v./n. sep. Only real 离合词 that
+   dictionaries list as such; not phrases like 打电话.
+k. Not sure? Give your best label and end the line with " ?".
+
+OUTPUT: reply with ONLY one code block, the whole list with its part-of-speech columns, then
+the " ! " lines (if any).
+
+FORMAT EXAMPLE (made-up, not the answer):
+# Bài 0
+猫 | māo | n. | cat
+= 我有一只猫。 | Wǒ yǒu yì zhī māo. | I have a cat.
+游泳 | yóuyǒng | v./n. sep. | to swim; swimming
+> 游 | yóu | to swim
+> 泳 | yǒng | swimming
+在 | zài | v./prep./adv. | at; in; (in progress)
+热的 | rè de | - | the hot one
+
+THE LIST:

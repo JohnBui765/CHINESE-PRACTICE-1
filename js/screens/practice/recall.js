@@ -6,6 +6,7 @@ import { h, reducedMotion } from '../../ui/dom.js';
 import { iconButton } from '../../ui/components.js';
 import { showWord } from '../../ui/word.js';
 import { partsOf, pinyinLabel, exampleUnderline } from '../../core/lists.js';
+import { posLine } from '../../ui/pos.js';
 
 const FLIP_MS = 450;
 const FADE_MS = 200;
@@ -148,6 +149,7 @@ export function render(card, ctx) {
       }),
     ),
     h('div', { class: 'rc-row' }, pinyinNode(item, 'rc-pinyin'), item.meaning ? h('div', { class: 'rc-meaning' }, item.meaning) : null),
+    posLine(item, ctx.speak),
     item.unsure ? h('div', { class: 'rc-unsure' }, 'The AI was not sure about this line: check it.') : null,
     exampleNode(item, { speak: ctx.speak }),
     partsNode(item, list.entries),

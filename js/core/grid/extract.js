@@ -47,7 +47,10 @@ export const EXAMPLE_MARK = /FORMAT EXAMPLE \(made-up, not the answer\)/i;
 
 // Sentence punctuation stays in a text and gets its own box, as on Chinese composition paper.
 export const PUNCTUATION = '。，、！？：；“”‘’《》…—';
-const BOX_CHARS = new RegExp(`[\\u3007\\u3400-\\u4DBF\\u4E00-\\u9FFF${PUNCTUATION}]`, 'g');
+// Hanzi Drill's change (2026-12-27): capital Latin letters written right against a Chinese
+// character are part of the word, one box each (T恤, 卡拉OK, AA制).
+const BOX_CJK = '\\u3007\\u3400-\\u4DBF\\u4E00-\\u9FFF';
+const BOX_CHARS = new RegExp(`[A-Z](?=[A-Z]*[${BOX_CJK}])|(?<=[${BOX_CJK}][A-Z]*)[A-Z]|[${BOX_CJK}${PUNCTUATION}]`, 'g');
 const HAS_PUNCTUATION = new RegExp(`[${PUNCTUATION}]`);
 // A text never starts with punctuation, except an opening quote or title mark (“你好”是…, 《…》).
 const LEADING_PUNCTUATION = new RegExp(`^[${[...PUNCTUATION].filter(ch => !'“‘《'.includes(ch)).join('')}]+`);

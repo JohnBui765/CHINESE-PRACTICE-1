@@ -31,6 +31,7 @@ import {
   EXAMPLE_MARK, CHINESE_CHAR, PUNCTUATION, splitArrow,
 } from './extract.js';
 import { readPartOfSpeech, isPartOfSpeechAbbreviation } from './parts-of-speech.js';
+import { readPos, isPosText, posText } from '../pos.js';
 import { splitPinyin } from './pinyin.js';
 import { MM, PAGE_HEIGHT } from './layout.js';
 
@@ -263,13 +264,20 @@ function readWordList(lines, result, state) {
     const { text, dropped } = sentenceText(kind === 'example' ? columns[at] : boxText(columns[at]));
     const { pinyin, said } = splitArrow(cleanText(columns[at + 1]));
     let english = columns.slice(at + 2);
-    if (english.length && readPartOfSpeech(english[0]) !== null && (english.length > 1 || isPartOfSpeechAbbreviation(english[0]))) {
+    // Hanzi Drill's change (2026-12-27): the part of speech is kept on the line (js/core/pos.js:
+    // up to three, "v. sep." for a separable verb), not only skipped.
+    let pos = null;
+    if (english.length && kind !== 'example' && (english.length > 1 || isPosText(english[0]))) {
+      pos = readPos(english[0]);
+      if (pos) english = english.slice(1);
+    } else if (english.length && readPartOfSpeech(english[0]) !== null && (english.length > 1 || isPartOfSpeechAbbreviation(english[0]))) {
       english = english.slice(1);
     }
     paragraph++;
     result.sentences.push({
       paragraph, text, pinyin: said || pinyin, meaning: cleanText(english.join('; ')), unsure, dropped,
       kind, indent: kind === 'word' ? WORD_INDENT : UNDER_INDENT,
+      ...(pos && pos.value ? { partOfSpeech: pos.value } : {}), ...(pos && pos.separable ? { separable: true } : {}),
     });
   }
   result.fromWordList = true;
@@ -282,7 +290,8 @@ function toWordListText(passage, column) {
   for (const s of passage.sentences || []) {
     const mark = s.kind === 'example' ? '= ' : s.kind === 'part' ? '> ' : '';
     // A "= " line always keeps a "|" (without one it would not be read as a sentence of the list).
-    const line = `${mark}${s.text} | ${column(s.pinyin)} | ${column(s.meaning)}`.replace(/[ |]+$/, '');
+    const pos = s.partOfSpeech ? ` | ${posText(s.partOfSpeech, s.separable)}` : ''; // Hanzi Drill: keep the part of speech
+    const line = `${mark}${s.text} | ${column(s.pinyin)}${pos} | ${column(s.meaning)}`.replace(/[ |]+$/, '');
     out.push((line.includes('|') ? line : `${line} |`) + (s.unsure ? ' ?' : ''));
   }
   return out.join('\n') + '\n';
@@ -343,11 +352,12 @@ function sentenceText(column) {
   s = s.replace(/(\d)[.,:](?=\d)/g, '$1');
   // What is not printed: anything that is not a box character, a space or an ASCII mark.
   const dropped = [];
+  let text = boxText(s, { trim: false });
   for (const ch of s.replace(/\.{3}/g, '')) {
     if (/\s/.test(ch) || CHINESE_CHAR.test(ch) || PUNCTUATION.includes(ch) || ASCII_MARKS.includes(ch)) continue;
+    if (/[A-Z]/.test(ch) && text.includes(ch)) continue; // T恤: kept in its box (Hanzi Drill's change)
     if (!dropped.includes(ch)) dropped.push(ch);
   }
-  let text = boxText(s, { trim: false });
   // A lone … or — is half of the two-box mark.
   text = text.replace(/…+/g, run => (run.length === 1 ? '……' : run)).replace(/—+/g, run => (run.length === 1 ? '——' : run));
   return { text, dropped };

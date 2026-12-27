@@ -1,7 +1,7 @@
 // Pure helpers for a list and its entries (no browser APIs: Node tests import this).
 // An entry is a Hanzi Grid entry (word, depth, pinyin, said, meaning, example, examplePinyin,
 // exampleMeaning, ...) plus an id that the practice progress is keyed by.
-import { chineseChars, isSentence } from './extract.js';
+import { chineseChars, isSentence, readText } from './extract.js';
 import { uid } from './util.js';
 import { stripAccents } from './text.js';
 
@@ -23,6 +23,19 @@ export function withIds(entries, oldEntries = []) {
     const id = ids && ids.length ? ids.shift() : uid();
     return { ...e, id };
   });
+}
+
+// Lists saved before Hanzi Drill read the part-of-speech column (2026-12-27) have it inside the
+// meaning ("n.; girlfriend"). Their own text (rawText) is read again with the new reader: the
+// entries keep their ids (so their progress), and get clean meanings and `partOfSpeech`.
+// Returns the new entries, or null when the text has no part of speech (nothing to change).
+export const POS_VERSION = 1;
+export function rereadForPos(list) {
+  const raw = String(list?.rawText || '');
+  if (!raw.trim()) return null;
+  const result = readText(raw, list.name);
+  if (!result.entries.some((e) => e.partOfSpeech)) return null;
+  return withIds(result.entries, list.entries || []);
 }
 
 // How many words, sentences and characters (the "> " lines) a list has.

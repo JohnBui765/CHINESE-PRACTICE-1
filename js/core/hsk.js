@@ -9,6 +9,7 @@
 // Pure: no browser APIs (Node tests import this).
 import { chineseChars } from './extract.js';
 import { pinyinLetters } from './lists.js';
+import { readPos } from './pos.js';
 
 // "text ?" -> ["text", true]
 function unsureMark(line) {
@@ -35,9 +36,17 @@ export function readHsk(text, level) {
       continue;
     }
     const [body, unsure] = unsureMark(line);
-    const [word = '', pinyin = '', meaning = ''] = columns(body);
+    const cols = columns(body);
+    const [word = '', pinyin = ''] = cols;
     if (!chineseChars(word)) continue;
-    entries.push({ id: `hsk${level}-${entries.length + 1}`, word, pinyin, meaning, depth: 0, hsk: level, unsure, examples: [] });
+    // HSK 1-3 have a part-of-speech column between the pinyin and the meaning (2026-12-27,
+    // written by AI, not checked by a person): "爱 | ài | v. | to love".
+    let rest = cols.slice(2);
+    const pos = rest.length >= 2 ? readPos(rest[0]) : null;
+    if (pos) rest = rest.slice(1);
+    const entry = { id: `hsk${level}-${entries.length + 1}`, word, pinyin, meaning: rest.join('; '), depth: 0, hsk: level, unsure, examples: [] };
+    if (pos && pos.value) Object.assign(entry, { partOfSpeech: pos.value }, pos.separable ? { separable: true } : {});
+    entries.push(entry);
   }
   for (const entry of entries) {
     const first = entry.examples[0];

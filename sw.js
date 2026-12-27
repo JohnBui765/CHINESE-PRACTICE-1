@@ -5,7 +5,7 @@
 // cache of this app is named "chinese-practice-1-<VERSION>", it is opened by name (never
 // caches.match(), which searches every app's caches), and on activate only caches that start
 // with "chinese-practice-1-" are deleted. Other apps' caches are never touched.
-const VERSION = '8a3d295deb';
+const VERSION = 'e88c605971';
 const PRECACHE = [
   './',
   'css/app.css',
@@ -137,6 +137,8 @@ const PRECACHE = [
   'js/core/parts.js',
   'js/core/pinyin.js',
   'js/core/pinyincheck.js',
+  'js/core/pos.js',
+  'js/core/postags.js',
   'js/core/speed.js',
   'js/core/srs.js',
   'js/core/strokes.js',
@@ -151,6 +153,7 @@ const PRECACHE = [
   'js/data/sample.js',
   'js/data/store.js',
   'js/data/strokes.js',
+  'js/data/vocab.js',
   'js/screens/families.js',
   'js/screens/family.js',
   'js/screens/import.js',
@@ -185,6 +188,7 @@ const PRECACHE = [
   'js/ui/glyph.js',
   'js/ui/icons.js',
   'js/ui/kai-font.js',
+  'js/ui/pos.js',
   'js/ui/router.js',
   'js/ui/speech.js',
   'js/ui/speed.js',
@@ -195,6 +199,7 @@ const PRECACHE = [
   'js/ui/wordcards.js',
   'manifest.webmanifest',
   'prompts/examples.txt',
+  'prompts/parts-of-speech.txt',
   'prompts/pinyin-meaning.txt',
   'prompts/sentences.txt',
   'prompts/tests.txt',

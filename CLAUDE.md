@@ -65,6 +65,10 @@ app can be copied to the other:
   as a Passage. The count reads "24 words · 29 sentences" (`countsLabel`). They are newer than `js/core/extract.js` (which the lists use and
   which was not touched); only the Passages tab imports `js/core/grid/`. `layoutPassage` (the PDF)
   is in the copy but not used.
+- Changed here since (2026-12-27, the owner's rule: this channel works on Chinese Practice only):
+  `js/core/extract.js` (the part-of-speech column, capital letters), `js/core/grid/extract.js`
+  (capital letters), `js/core/grid/passage.js` (keeps a word list's parts of speech, capital
+  letters). A fix copied from Hanzi Grid must keep these changes.
 - New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi,wordcards,speed}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
   `js/ui/{files,strokes,word,drill,glyph,family,gaozhi,wordcards,speed}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
   `js/screens/{import,list-detail,families,family,passages,passage,passage-import}.js`, `js/screens/practice/{recall,write,pinyin,choose,match}.js`,
@@ -72,6 +76,68 @@ app can be copied to the other:
   `data/strokes/`, `data/hsk/`, `data/parts/`, the tests in
   `tests/unit/{lists,session,strokes,pinyincheck,choose,speech,search,drill,hsk,gaps,match,parts,passages,glyph,wordcards,speed}.test.js` and
   `tests/e2e/flows.mjs`.
+
+## Parts of speech (词性 cíxìng)
+
+Asked for on 2026-12-27 (the owner's pick: "All seven", Chinese Practice only; the check that led
+to it is in the project folder, `pos-check/`).
+
+- **The labels:** Hanzi Grid's 16 (`js/core/grid/parts-of-speech.js`, unchanged) through
+  `js/core/pos.js` (pure): `readPos(text)` → `{ value, separable, dropped }` or null (not a part
+  of speech: then the column is the meaning). Up to **three** (`MOST_POS`; 在 v./prep./adv.),
+  "-" = none (a set phrase, 你好), the **separable-verb mark** "v. sep." (离合词: also read from
+  离合词, sep. v., separable verb, VO, động từ li hợp), and forms Hanzi Grid does not read
+  (疑问代词, 方位名词, 时量词, a., ad., modal v., trợ động từ, số lượng từ …). `posText` writes
+  "v./n. sep."; `posLabel` shows "能愿动词 néngyuàn dòngcí modal v." ("modal v.", not "mod.",
+  which reads like "modifier"; "mod." is still read) and "· 离合 líhé"; `posSpeech` is what a tag
+  says (动词，离合词); `posGroup` its colour (n, v + mod., adj, adv, pron, other).
+- **In lists:** `js/core/extract.js` (Drill's copy, now changed here) reads the column between the
+  pinyin and the meaning when a meaning follows it, or when it is written exactly as the app
+  writes one (`国 | guó | n.`): `entry.partOfSpeech`, `entry.separable`. A line without it
+  reads as before. `toLessonText` writes it back. Before this, the label went into the meaning
+  ("n.; girlfriend"), so `sameMeaning` made every two nouns "mean the same": Match accepted any
+  noun-noun pair and Fill the gap's bank left out every other noun. **Old lists** are read again
+  once from their `rawText` (`rereadForPos` in `lists.js`, `upgradeLists()` in `store.js`, at
+  start and after a backup is restored; `list.posVersion` = 1; ids kept by `withIds`).
+- **Word-class store:** all lists together (`js/data/vocab.js`, `wordClassIndex(own)`: the
+  passage's own labels, then the lists newest first, then the HSK dictionary), rebuilt when a
+  list changes. `js/core/postags.js` (pure): `posIndex(...groups)` (sentences and "-" left
+  out), `tagText(text, index)` (longest match, 8 characters at most), `rowTags(rows, tagsOf)`
+  (each tag under its word's boxes in a 稿纸 row; a word cut by a row end is tagged on its first
+  part).
+- **Shown:** `js/ui/pos.js`: `posTag(entry, { size, short, first, abbr, button, onTap })` (the
+  box: the Chinese term in KaiTi over the abbreviation; `tagEntries` maps a tag to its entry) and
+  `posLine` (word page under the meaning, with the HSK entry's label when the owner's word has
+  none; the back of recall cards); a tap says the term. CSS in `hanzi.css` (`--pos-*` colours,
+  light and dark).
+- **Passages:** a fourth grid line in each `.gz-row` (`.gz-pos`, `tagCells` in `ui/gaozhi.js`):
+  one box = the term's first character (名), two = the term (名词), three or more = term and
+  abbreviation; several labels: the first and "+". Word cards: a big box beside the word
+  (`.wl-pos`), a small one in a chunk's tile, tags under the sentence strips (the file's own
+  labels first). Tap a tag: `speak(posSpeech)` and the stroke pop-up writes its characters one
+  after the other (`strokePopup` reads `data-pos-chars`); long press (`HOLD_MS`): the word's page
+  (`lineEntry` for a card's line). Chip **Parts of speech** in the corner panel (setting
+  `passagePos`, default on). Honest limit: a tag says what the lists say about the word, not
+  which use the sentence has. The copied `js/core/grid/passage.js` keeps the line's
+  `partOfSpeech`/`separable` (word lists) and writes them back in `toPassageText`.
+- **Auto-save:** adding a word list on the Passages tab also saves it as a practice list (switch
+  on the import screen, setting `passageSaveList`, default on; `savePracticeList` in
+  `passage-import.js`): the list remembers `fromPassage`, so saving the word list again updates
+  the same list (ids kept); a list of the same name from nowhere else is updated too.
+- **Prompt:** `prompts/parts-of-speech.txt`, button **Copy AI prompt: parts of speech** on New /
+  Edit list (copies the prompt plus the text in the box; the reply is pasted back). Its rules:
+  the HSK 3.0 syllabus (2025) then 现代汉语词典; up to three, main use first; locatives n., time
+  measure words m., 想/要/会 before a verb mod., question and pointing words pron., 谢谢/再见/
+  对不起 v., "-" for set phrases, A-not-A patterns, 的-phrases (热的) and number + measure word
+  items (一杯); "sep." for real 离合词. Hanzi Grid is not changed (the owner's rule for this
+  channel: Chinese Practice only); its reader does not know "v. sep." or three labels.
+- **HSK 1-3:** each word line has the column (`爱 | ài | v. | to love`), 988 labels written by AI
+  (Claude, 2026-12-27) and **not checked by a person**; `readHsk` reads it. HSK 4-6 have none.
+- **Capital letters in words:** a capital Latin letter written right against a Chinese
+  character keeps its box (T恤, 卡拉OK, AA制; `BOX_CHARS` in both `extract.js` copies;
+  `sentenceText` in `grid/passage.js` no longer reports it dropped). `chineseChars` still drops
+  it (matching, strokes: T恤 is written as 恤).
+- Tests: `tests/unit/pos.test.js` (with the corrected `tests/fixtures/bai11.txt`).
 
 ## Pronunciation
 
@@ -679,9 +745,9 @@ characters in the older Taiwan form (真 as 眞, also 慎 填 嗔 瞋 稹 滇). 
 
 ```js
 // List (IndexedDB "lists")
-{ id, name, rawText, entries: Entry[], createdAt, updatedAt, lastPracticedAt }
+{ id, name, rawText, entries: Entry[], createdAt, updatedAt, lastPracticedAt, posVersion, fromPassage? }
 // Entry = a Hanzi Grid entry plus an id. From readText() in js/core/extract.js:
-{ id, word, depth, pinyin, said, meaning, page, unsure, example, examplePinyin, exampleMeaning, exampleUnsure, ... }
+{ id, word, depth, pinyin, said, partOfSpeech?, separable?, meaning, page, unsure, example, examplePinyin, exampleMeaning, exampleUnsure, ... }
 //   depth 0 = a word or sentence; 1 = a "> " part (a character, a sentence's chunk); 2 = a part of a part
 //   said = the pinyin as said in the word when it differs ("yǒu → you": said = "you")
 // Progress (store "progress", key itemId = entry id): Leitner box
@@ -690,7 +756,7 @@ characters in the older Taiwan form (真 as 眞, also 慎 填 嗔 瞋 稹 滇). 
 // Settings (store "settings"; defaults in js/data/store.js DEFAULT_SETTINGS):
 { theme: 'system'|'light'|'dark', scope: 'words'|'chars'|'all', reviewLimit: 20, autoAdvance: 0, showPrint: true,
   writeOutline: false, writeHintAfter: 3, writeLeniency: 1, pinyinTones: true, voiceURI: '', speechRate: 0.9, autoSpeak: true, passageColumns: 18,
-  strokeSpeed: 1 }
+  strokeSpeed: 1, passagePos: true, passageSaveList: true }
 // Passage (store "passages"): rawText is the pasted text, read again with readPassage each time
 { id, name, rawText, createdAt, updatedAt }
 // Test (store "tests", key id): a test file's JSON (docs/tests.md) plus importedAt
@@ -777,10 +843,10 @@ restored after iOS evicts the app; modals from the bottom).
 index.html, manifest.webmanifest, sw.js
 css/app.css, css/screens/*.css           design system; hanzi.css = fonts + Chinese pieces; families.css; passages.css
 js/app.js                                boot: database, settings, theme, router, service worker
-js/core/   extract.js pinyin.js listedit.js (Hanzi Grid) · util.js srs.js text.js (Vocab Studio) · lists.js speed.js strokes.js pinyincheck.js choose.js drill.js hsk.js gaps.js match.js parts.js gaozhi.js (new)
+js/core/   extract.js pinyin.js listedit.js (Hanzi Grid) · util.js srs.js text.js (Vocab Studio) · lists.js speed.js strokes.js pinyincheck.js choose.js drill.js hsk.js gaps.js match.js parts.js gaozhi.js pos.js postags.js (new)
 js/core/grid/ passage.js extract.js pinyin.js layout.js parts-of-speech.js (Hanzi Grid's tab 3, unchanged)
-js/data/   db.js store.js chars.js sample.js strokes.js hsk.js parts.js
-js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js speed.js strokes.js word.js drill.js speech.js glyph.js family.js gaozhi.js testq.js
+js/data/   db.js store.js chars.js sample.js strokes.js hsk.js parts.js vocab.js
+js/ui/     dom.js components.js icons.js router.js viewport.js clipboard.js files.js speed.js strokes.js word.js drill.js speech.js glyph.js family.js gaozhi.js testq.js pos.js
 js/screens/ today.js lists.js import.js list-detail.js families.js family.js passages.js passage.js passage-import.js settings.js index.js tests.js test.js test-run.js test-results.js
 js/screens/practice/ session.js practice.js recall.js write.js pinyin.js choose.js cloze.js match.js results.js
 vendor/ hanzi-writer.esm.js (+ licence, VERSIONS.txt)
@@ -862,6 +928,11 @@ transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/out
    and the Passages pop-up, a green pen dot, the stroke number, an outline and an eased pen (the
    owner's 青 video), the Family tree that develops row by row. Not verified: anything in a
    browser (no Chromium in that session; the browser test's new checks were written, not run).
+3i. **Parts of speech** — done (2026-12-27; see "Parts of speech"): the column kept in its own
+   field (old lists read again), the word-class store, Passages tags with sound and strokes,
+   auto-save of word lists, the label on the word page and recall cards, the prompt, HSK 1-3
+   labels, capital letters in words. Not verified: anything in a browser (no Chromium in that
+   session), the HSK labels by a person.
 3h. **Stroke speed everywhere** — done (2026-12-25; see "Stroke speed"): one setting, nine
    levels, the – / + control on every stroke screen, a Settings slider, Hanzi Writer converted.
    Not verified: anything in a browser (no Chromium; the browser test's checks were written,

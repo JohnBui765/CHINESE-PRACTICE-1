@@ -53,3 +53,9 @@ Where it comes from
 - No text from CC-CEDICT is in these files.
 
 tests/unit/hsk.test.js checks the files every time the tests run.
+
+Parts of speech (added 2026-12-27): every word line of hsk1.txt, hsk2.txt and hsk3.txt has a
+part-of-speech column between the pinyin and the meaning ("爱 | ài | v. | to love"), one to three
+of Hanzi Grid's 16 abbreviations joined by "/", "-" for a set phrase, and " sep." for a separable
+verb (离合词). The 988 labels were written by AI (Claude) following the HSK 3.0 syllabus (2025) and
+现代汉语词典, and have NOT been checked by a person. HSK 4-6 have no part-of-speech column.

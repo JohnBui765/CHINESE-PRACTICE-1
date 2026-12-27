@@ -581,3 +581,82 @@
 .pi-err {
   color: var(--red);
 }
+
+/* ---------- Part-of-speech tags (Hanzi Drill, 2026-12-27; js/ui/pos.js, js/core/postags.js) ----------
+   A fourth grid line under the boxes holds each word's tag, as wide as the word. Shown while the
+   Parts of speech chip is on (gz-show-pos on the grid or the card list). */
+.gz-pos {
+  display: none;
+  grid-row: 4;
+  min-width: 0;
+  padding: calc(var(--box) * 0.06) 1px 0;
+}
+.gz-show-pos .gz-row {
+  grid-template-rows: calc(var(--box) * 0.6) var(--box) 0 auto;
+}
+.gz-show-pos.gz-compare .gz-row,
+.gz-compare .gz-show-pos .gz-row,
+.gz-show-pos .gz-compare .gz-row {
+  grid-template-rows: 0 var(--box) var(--box) auto;
+}
+.gz-show-pos .gz-pos {
+  display: flex;
+}
+.gz-pos .pos-tag {
+  flex: 1;
+  flex-direction: row;
+  gap: 0.3em;
+  min-width: 0;
+  padding: 1px 2px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.gz-pos .pos-zh {
+  font-size: clamp(9px, calc(var(--box) * 0.42), 15px);
+}
+.gz-pos .pos-abbr {
+  font-size: clamp(8px, calc(var(--box) * 0.32), 12px);
+}
+/* A card's word and its tiles: the box beside them. */
+.wl-pos {
+  display: none;
+  flex: none;
+}
+.gz-show-pos .wl-pos {
+  display: flex;
+}
+.wl-head .wl-pos .pos-zh {
+  font-size: clamp(14px, calc(var(--box) * 0.3), 20px);
+}
+.wl-head.wl-head-long .wl-pos {
+  margin-top: 6px;
+}
+.pos-tag.gz-tapped {
+  box-shadow: 0 0 0 2px var(--pos);
+}
+/* The import screen's "Also save as a practice list" switch (word lists only). */
+.pi-savelist {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.pi-savelist[hidden] {
+  display: none;
+}
+.pi-savelist-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.pi-savelist-title {
+  font-size: 15px;
+}
+.pi-savelist-sub {
+  font-size: 13px;
+  color: var(--label-2);
+}

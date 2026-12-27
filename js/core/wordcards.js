@@ -82,6 +82,8 @@ export function cardLines(passage) {
       owner = null;
     }
     const item = { s, text: line.text, pinyin: line.pinyin || '', meaning: line.meaning || '' };
+    // The part of speech the file gives the line (Hanzi Drill, 2026-12-27).
+    if (line.partOfSpeech) Object.assign(item, { partOfSpeech: line.partOfSpeech }, line.separable ? { separable: true } : {});
     if (line.kind === 'word') {
       card.head = { ...item, big: [...line.text].length <= BIG_WORD_BOXES };
       owner = card.head;
@@ -111,6 +113,14 @@ export function wordCards(passage, columns) {
   }));
 }
 
+// The lines of a word list that have a part of speech, as entries for the word-class index
+// (js/core/postags.js): the passage's own labels come first.
+export function ownLabelled(passage) {
+  return (passage?.sentences || [])
+    .filter((line) => line.partOfSpeech && line.kind !== 'example' && line.text)
+    .map((line, k) => ({ id: `wl-pos:${k}`, lookup: true, depth: 0, word: line.text, pinyin: line.pinyin || '', meaning: line.meaning || '', partOfSpeech: line.partOfSpeech, separable: !!line.separable }));
+}
+
 // The word page of a card's word or of one of its parts (line s), from the file itself: its
 // pinyin, meaning and first sentence, and (for the word) its parts. { entry, entries }, or
 // null for a sentence's line. Look-up entries: no progress.
@@ -128,6 +138,8 @@ export function lineEntry(passage, s) {
       example: ex ? ex.text : '',
       examplePinyin: ex ? ex.pinyin || '' : '',
       exampleMeaning: ex ? ex.meaning || '' : '',
+      ...(item.partOfSpeech ? { partOfSpeech: item.partOfSpeech } : {}),
+      ...(item.separable ? { separable: true } : {}),
     };
   };
   for (const card of cardLines(passage)) {

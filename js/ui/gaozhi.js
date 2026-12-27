@@ -13,6 +13,7 @@ import { familyGlyph } from './glyph.js';
 import { strokeSpeed } from './speed.js';
 import { strokeData } from '../data/strokes.js';
 import { radicalStrokes } from '../data/parts.js';
+import { posTag } from './pos.js';
 
 // The pinyin's font size, as a fraction of the box: long syllables (zhuàng) are made smaller so
 // they fit over their box.
@@ -33,12 +34,14 @@ export function pinyinScale(syllable) {
 // englishOf(sentence): the English shown under the row where the sentence ends (Translation).
 // Returns { el, setPinyin(show), setCompare(on), setTranslation(on), boxesBetween(a, b),
 // textBetween(a, b) }: the boxes and the text from place a to place b (either order).
-export function gaozhiGrid(rows, { columns, showPinyin = false, compare = false, translation = false, englishOf = () => '' } = {}) {
+// tags: rowTags() for each row (js/core/postags.js), or null: the part-of-speech tags drawn in a
+// fourth line under the boxes (Hanzi Drill, 2026-12-27), shown while showPos is on.
+export function gaozhiGrid(rows, { columns, showPinyin = false, compare = false, translation = false, showPos = false, tags = null, englishOf = () => '' } = {}) {
   const boxes = boxSet();
-  const parts = boxes.rows(rows, englishOf);
+  const parts = boxes.rows(rows, englishOf, null, tags);
   const el = h(
     'div',
-    { class: ['gz', showPinyin && 'gz-show-py', compare && 'gz-compare', translation && 'gz-show-tr'], style: { '--cols': String(columns) }, lang: 'zh-CN' },
+    { class: ['gz', showPinyin && 'gz-show-py', compare && 'gz-compare', translation && 'gz-show-tr', showPos && 'gz-show-pos'], style: { '--cols': String(columns) }, lang: 'zh-CN' },
     parts,
   );
   return boxes.view(el);
@@ -72,9 +75,9 @@ export function boxSet() {
   };
   const span = (a, b) => [Math.max(0, Math.min(a, b)), Math.min(texts.length - 1, Math.max(a, b))];
   return {
-    rows(rows, englishOf = () => '', group = null) {
+    rows(rows, englishOf = () => '', group = null, tags = null) {
       const parts = [];
-      for (const row of rows) {
+      rows.forEach((row, r) => {
         const { kai, sys } = pair(row.cells, row, group);
         parts.push(
           h(
@@ -85,11 +88,12 @@ export function boxSet() {
             ),
             kai,
             sys,
+            tagCells(tags && tags[r]),
           ),
         );
         const english = row.ends.map((s) => englishOf(s)).filter(Boolean);
         if (english.length) parts.push(h('div', { class: 'gz-tr', lang: 'en' }, english.map((t) => h('span', null, t))));
-      }
+      });
       return parts;
     },
     block(cells, group = null, say = null) {
@@ -107,6 +111,9 @@ export function boxSet() {
         setTranslation(on) {
           el.classList.toggle('gz-show-tr', !!on);
         },
+        setPos(on) {
+          el.classList.toggle('gz-show-pos', !!on);
+        },
         boxesBetween(a, b) {
           const [from, to] = span(a, b);
           return boxes.slice(from, to + 1).flat();
@@ -122,6 +129,16 @@ export function boxSet() {
 
 // The corner button's icon on the passage page: three sliders (view and stroke speed).
 export const CONTROLS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/></g><g fill="currentColor"><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="17" r="2.2"/></g></svg>';
+
+// The part-of-speech tags of one row, in its fourth grid line: each under its word's boxes. A
+// word of one box shows the term's first character (名); two boxes the term (名词); three or
+// more the term and the abbreviation.
+export function tagCells(list) {
+  if (!list || !list.length) return [];
+  return list.map(({ col, span, tag }) =>
+    h('span', { class: 'gz-pos', style: { gridColumn: `${col + 1} / span ${span}` } }, posTag(tag, { size: 'small', short: span === 1, first: true, abbr: span >= 3, button: true })),
+  );
+}
 
 // font: 'kai' (the handwriting row) or 'sys' (the print row of Compare mode).
 // place: the box's data-i (null for indent and empty boxes). group: its data-g, or null.
@@ -310,8 +327,11 @@ export function strokePopup(host, scroller, { avoid = () => null } = {}) {
     glyph = null;
   }
 
+  // boxEl: a character's box (data-ch), or a part-of-speech tag (data-pos-chars: 名词), whose
+  // characters are written one after the other (Hanzi Drill, 2026-12-27).
   async function show(boxEl) {
-    const ch = boxEl.dataset.ch;
+    const chars = [...(boxEl.dataset.posChars || boxEl.dataset.ch || '')];
+    if (!chars.length) return;
     if (current === boxEl && !el.hidden) return replay();
     mark(false);
     current = boxEl;
@@ -320,33 +340,46 @@ export function strokePopup(host, scroller, { avoid = () => null } = {}) {
     const hostRect = host.getBoundingClientRect();
     const scrollRect = scroller.getBoundingClientRect();
     const r = boxEl.getBoundingClientRect();
-    const size = popupSize(r.width);
+    const size = popupSize(boxEl.dataset.posChars ? Math.max(r.height * 0.9, 22) : r.width);
     const rel = (x) => ({ left: x.left - hostRect.left, right: x.right - hostRect.left, top: x.top - hostRect.top, bottom: x.bottom - hostRect.top, width: x.width, height: x.height });
     const keep = avoid();
     const place = popupPlace(rel(r), rel(scrollRect), size, 10, 8, keep ? rel(keep) : null);
     Object.assign(el.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${size}px`, height: `${size}px` });
     el.classList.toggle('below', place.below);
-    const data = await strokeData(ch);
-    if (id !== run) return;
-    drop();
-    if (data) {
-      const black = await radicalStrokes(ch, data.strokes.length);
+    for (let k = 0; k < chars.length; k++) {
+      const ch = chars[k];
+      const data = await strokeData(ch);
       if (id !== run) return;
-      glyph = familyGlyph(data, size, { inherited: black, label: ch, speed: strokeSpeed, outline: true, dot: true, number: true });
-      el.replaceChildren(glyph.el);
-      el.hidden = false;
-      glyph.play();
-    } else {
-      // Not one of the 3,500 common characters: no stroke data, the character itself.
-      el.replaceChildren(
-        h('span', { class: 'gz-pop-still kai', lang: 'zh', style: { fontSize: `${Math.round(size * 0.7)}px` } }, ch),
-        h('span', { class: 'gz-pop-note' }, 'No stroke order for this character'),
-      );
-      el.hidden = false;
+      drop();
+      if (data) {
+        const black = await radicalStrokes(ch, data.strokes.length);
+        if (id !== run) return;
+        glyph = familyGlyph(data, size, { inherited: black, label: ch, speed: strokeSpeed, outline: true, dot: true, number: true });
+        el.replaceChildren(glyph.el);
+        el.hidden = false;
+        const done = await glyph.play();
+        if (id !== run || done === false) return;
+      } else {
+        // Not one of the 3,500 common characters: no stroke data, the character itself.
+        el.replaceChildren(
+          h('span', { class: 'gz-pop-still kai', lang: 'zh', style: { fontSize: `${Math.round(size * 0.7)}px` } }, ch),
+          h('span', { class: 'gz-pop-note' }, 'No stroke order for this character'),
+        );
+        el.hidden = false;
+      }
+      if (k < chars.length - 1) {
+        await new Promise((ok) => setTimeout(ok, data ? 450 : 800));
+        if (id !== run) return;
+      }
     }
   }
 
   function replay() {
+    if (current && current.dataset.posChars) {
+      const again = current;
+      current = null;
+      return show(again);
+    }
     if (glyph) glyph.play();
   }
 

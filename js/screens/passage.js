@@ -21,6 +21,11 @@
 // A word list (saved with kind 'wordlist', or one saved before 2026-12-23 that reads as a word
 // list) is shown as one card per word instead (js/ui/wordcards.js), with the same gestures,
 // sound and controls; a long press on a card's word or tile opens its page from the file.
+//   - Parts of speech (2026-12-27): a small box under each word that the passage's own word list,
+//     the owner's lists or the HSK 1-3 dictionary labels (longest match, js/core/postags.js),
+//     and beside a card's word and tiles. A tap says the term (名词) and writes its characters in
+//     the pop-up; a long press opens the word's page. The chip "Parts of speech" (setting
+//     passagePos) shows or hides them.
 // params: { passageId }
 import { h } from '../ui/dom.js';
 import { screen, segmented, chip, emptyState, actionSheet, confirm, toast } from '../ui/components.js';
@@ -29,8 +34,11 @@ import { saveFile } from '../ui/files.js';
 import { showWord } from '../ui/word.js';
 import { entryForChar } from '../ui/family.js';
 import { wordCardsView } from '../ui/wordcards.js';
-import { viewOf, lineEntry } from '../core/wordcards.js';
-import { gaozhiGrid, boxGestures, strokePopup, CONTROLS_ICON } from '../ui/gaozhi.js';
+import { viewOf, lineEntry, ownLabelled } from '../core/wordcards.js';
+import { tagEntries } from '../ui/pos.js';
+import { wordClassIndex } from '../data/vocab.js';
+import { rowTags, tagText } from '../core/postags.js';
+import { gaozhiGrid, boxGestures, strokePopup, CONTROLS_ICON, HOLD_MS } from '../ui/gaozhi.js';
 import { speedControl } from '../ui/speed.js';
 import { speak, stop as stopSpeech } from '../ui/speech.js';
 import * as store from '../data/store.js';
@@ -59,6 +67,8 @@ export default async function create(params, ctx = {}) {
   }
 
   let showPinyin = false;
+  let showPos = store.settings().passagePos !== false; // the part-of-speech tags (2026-12-27)
+  let index = null; // the word-class index for the tags, loaded after the first render
   let compare = false;
   let translation = false;
   let passage = readPassage(record.rawText, record.name);
@@ -68,6 +78,7 @@ export default async function create(params, ctx = {}) {
   const pinyinChip = chip({ label: 'Pinyin', className: 'ps-chip', onTap: () => togglePinyin() });
   const compareChip = chip({ label: 'Compare', className: 'ps-chip', onTap: () => toggleCompare() });
   const translationChip = chip({ label: 'Translation', className: 'ps-chip', onTap: () => toggleTranslation() });
+  const posChip = chip({ label: 'Parts of speech', className: 'ps-chip', onTap: () => togglePos() });
   const cols = segmented({
     options: PASSAGE_COLUMNS.map((n) => ({ value: n, label: String(n) })),
     value: columnsOf(store.settings().passageColumns),
@@ -91,7 +102,7 @@ export default async function create(params, ctx = {}) {
   const panel = h(
     'div',
     { class: 'ps-panel', id: `ps-panel-${record.id}`, role: 'dialog', 'aria-label': 'Passage view', hidden: true },
-    h('div', { class: 'ps-chips' }, pinyinChip, compareChip, translationChip),
+    h('div', { class: 'ps-chips' }, pinyinChip, compareChip, translationChip, posChip),
     h('div', { class: 'ps-control' }, speed),
     h('div', { class: 'ps-control' }, h('span', { class: 'ps-control-label' }, 'Boxes per row'), cols),
     h('p', { class: 'ps-hint' }),
@@ -147,10 +158,48 @@ export default async function create(params, ctx = {}) {
       e.stopPropagation();
       return;
     }
-    if (popup.isOpen() && !popup.el.contains(e.target) && !e.target.closest('[data-ch]')) popup.hide();
+    if (popup.isOpen() && !popup.el.contains(e.target) && !e.target.closest('[data-ch], .pos-tag')) popup.hide();
+    // A long press on a part-of-speech tag: the word's page (its click is swallowed).
+    const tag = e.target.closest && e.target.closest('.pos-tag');
+    clearTimeout(tagHold.timer);
+    if (tag && gridHost.contains(tag)) {
+      tagHold.at = { x: e.clientX, y: e.clientY };
+      tagHold.timer = setTimeout(() => {
+        tagHold.timer = 0;
+        tagHold.fired = true;
+        openTagWord(tag);
+      }, HOLD_MS);
+    }
     if (reading.active && !e.target.closest('[data-say], [data-para]')) reading.stop();
   };
+  const tagHold = { timer: 0, at: null, fired: false };
+  const onTagMove = (e) => {
+    if (tagHold.timer && tagHold.at && Math.hypot(e.clientX - tagHold.at.x, e.clientY - tagHold.at.y) > 10) {
+      clearTimeout(tagHold.timer);
+      tagHold.timer = 0;
+    }
+  };
+  const onTagUp = () => {
+    clearTimeout(tagHold.timer);
+    tagHold.timer = 0;
+  };
+  function openTagWord(tag) {
+    const entry = tagEntries.get(tag);
+    if (!entry) return;
+    // A card's word or tile (it has its line's index): its page from the file.
+    const found = entry.s !== undefined && view === 'cards' ? lineEntry(passage, entry.s) : null;
+    if (found) showWord(found.entry, { entries: found.entries });
+    else showWord(entry.id ? entry : { ...entry, id: `pos:${entry.word}`, lookup: true }, { entries: [entry] });
+  }
   const onClickCapture = (e) => {
+    if (tagHold.fired) {
+      tagHold.fired = false;
+      if (e.target.closest && e.target.closest('.pos-tag')) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+    }
     if (!swallow) return;
     swallow = false;
     e.preventDefault();
@@ -160,6 +209,9 @@ export default async function create(params, ctx = {}) {
     if (e.key === 'Escape' && !panel.hidden) setPanel(false);
   };
   s.el.addEventListener('pointerdown', onDown, true);
+  s.el.addEventListener('pointermove', onTagMove, { passive: true });
+  s.el.addEventListener('pointerup', onTagUp);
+  s.el.addEventListener('pointercancel', onTagUp);
   s.el.addEventListener('click', onClickCapture, true);
   s.el.addEventListener('keydown', onKey);
   let scrollFrom = 0;
@@ -214,6 +266,15 @@ export default async function create(params, ctx = {}) {
   // A tap on a punctuation box or on a row's empty boxes: that sentence (again: stop). A tap on a
   // paragraph's indent: the paragraph (again: stop).
   const onSound = (e) => {
+    // A part-of-speech tag: say its term (名词) and write its characters in the pop-up.
+    const tag = e.target.closest('.pos-tag');
+    if (tag && gridHost.contains(tag)) {
+      if (reading.active) reading.stop();
+      const set = store.settings();
+      speak(tag.dataset.posSay || '', { rate: set.speechRate, voiceURI: set.voiceURI });
+      popup.show(tag);
+      return;
+    }
     const target = e.target.closest('[data-say], [data-para]');
     if (!target || !gridHost.contains(target)) return;
     popup.hide();
@@ -233,6 +294,8 @@ export default async function create(params, ctx = {}) {
 
   function setChips() {
     fab.classList.toggle('lit', showPinyin || compare || translation);
+    posChip.classList.toggle('selected', showPos);
+    posChip.setAttribute('aria-pressed', String(showPos));
     pinyinChip.classList.toggle('selected', showPinyin && !compare);
     pinyinChip.disabled = compare;
     pinyinChip.setAttribute('aria-pressed', String(showPinyin && !compare));
@@ -245,6 +308,14 @@ export default async function create(params, ctx = {}) {
   function toggleTranslation() {
     translation = !translation;
     if (grid) grid.setTranslation(translation);
+    setChips();
+  }
+
+  function togglePos() {
+    showPos = !showPos;
+    store.setSetting('passagePos', showPos);
+    if (grid && grid.setPos) grid.setPos(showPos);
+    if (!showPos) popup.hide();
     setChips();
   }
 
@@ -268,11 +339,11 @@ export default async function create(params, ctx = {}) {
     if (reading.active) reading.stop();
     hint.textContent =
       view === 'cards'
-        ? 'Tap a character to see it written. Hold it for its meaning, or hold and drag across characters to hear them. Tap a yellow box, or the empty boxes at the end of a line, to hear that line.'
-        : 'Tap a character to see it written. Hold it for its meaning, or hold and drag across characters to hear them. Tap a punctuation box or the end of a row to hear the sentence, the yellow boxes at a paragraph’s start to hear the paragraph.';
+        ? 'Tap a character to see it written. Hold it for its meaning, or hold and drag across characters to hear them. Tap a yellow box, or the empty boxes at the end of a line, to hear that line. Tap a part-of-speech box to hear it and see it written; hold it for the word’s page.'
+        : 'Tap a character to see it written. Hold it for its meaning, or hold and drag across characters to hear them. Tap a punctuation box or the end of a row to hear the sentence, the yellow boxes at a paragraph’s start to hear the paragraph. Tap a part-of-speech box to hear it and see it written; hold it for the word’s page (the box shows what your lists say about the word, not how this sentence uses it).';
     gridHost.classList.toggle('wl-host', view === 'cards');
     if (view === 'cards') {
-      grid = wordCardsView(passage, { columns, showPinyin, compare, translation });
+      grid = wordCardsView(passage, { columns, showPinyin, compare, translation, showPos, index });
       gridHost.replaceChildren(grid.el);
       setChips();
       return;
@@ -292,7 +363,8 @@ export default async function create(params, ctx = {}) {
       setChips();
       return;
     }
-    grid = gaozhiGrid(rows, { columns, showPinyin, compare, translation, englishOf: (i) => sentenceOf(passage, i).meaning });
+    const tags = index ? rowTags(rows, (i) => tagText(sentenceOf(passage, i).text, index)) : null;
+    grid = gaozhiGrid(rows, { columns, showPinyin, compare, translation, showPos, tags, englishOf: (i) => sentenceOf(passage, i).meaning });
     gridHost.replaceChildren(grid.el);
     setChips();
   }
@@ -305,6 +377,21 @@ export default async function create(params, ctx = {}) {
     view = viewOf(record.kind, passage);
     s.setTitle(record.name || 'Passage');
     render();
+    loadIndex();
+  }
+
+  // The word-class index (the passage's own labels, the owner's lists, the HSK dictionary): the
+  // tags appear once it is ready (the page is drawn without them first).
+  let indexRun = 0;
+  function loadIndex() {
+    const id = ++indexRun;
+    wordClassIndex(ownLabelled(passage))
+      .then((built) => {
+        if (id !== indexRun) return;
+        index = built;
+        if (index.size) render();
+      })
+      .catch((err) => console.error('Could not load the parts of speech', err));
   }
 
   async function more() {
@@ -341,9 +428,11 @@ export default async function create(params, ctx = {}) {
   const reloadSoon = debounce(() => reload().catch((err) => console.error(err)), 120);
   const unsubscribe = store.onChange(({ store: name, key }) => {
     if (name === 'passages' || name === 'all') reloadSoon();
+    else if (name === 'lists') loadIndex();
     else if (name === 'settings' && key === 'passageColumns') render();
   });
   render();
+  loadIndex();
 
   return {
     el: s.el,
@@ -359,6 +448,10 @@ export default async function create(params, ctx = {}) {
       gridHost.removeEventListener('click', onSound);
       offGestures();
       s.el.removeEventListener('pointerdown', onDown, true);
+      s.el.removeEventListener('pointermove', onTagMove);
+      s.el.removeEventListener('pointerup', onTagUp);
+      s.el.removeEventListener('pointercancel', onTagUp);
+      clearTimeout(tagHold.timer);
       s.el.removeEventListener('click', onClickCapture, true);
       s.el.removeEventListener('keydown', onKey);
       unsubscribe();

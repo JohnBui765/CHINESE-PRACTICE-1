@@ -7,7 +7,7 @@
 // The reading and the checks are Hanzi Grid's own (js/core/grid/passage.js), so the same text
 // gives the same title, sentences and warnings as on Hanzi Grid's Passage tab.
 import { h } from '../ui/dom.js';
-import { screen, section, button, textArea, textField, emptyState, toast, segmented } from '../ui/components.js';
+import { screen, section, button, textArea, textField, emptyState, toast, segmented, toggle } from '../ui/components.js';
 import { pop, push } from '../ui/router.js';
 import { readText as readClipboard } from '../ui/clipboard.js';
 import { pickFile, readTextFile } from '../ui/files.js';
@@ -17,6 +17,23 @@ import { charSets } from '../data/chars.js';
 import { readPassage, checksFor, canSave, countsLabel } from '../core/gaozhi.js';
 import { viewOf } from '../core/wordcards.js';
 import { uid, debounce } from '../core/util.js';
+import { readText } from '../core/extract.js';
+import { withIds } from '../core/lists.js';
+
+// A word list added on the Passages tab is also saved as a practice list (setting
+// passageSaveList, on by default; asked for on 2026-12-27), with its parts of speech. The list
+// remembers the word list it came from (fromPassage), so saving the word list again updates that
+// list (its entries keep their ids, so their progress) instead of adding a second one. A list of
+// the same name that came from nowhere else is updated too. Returns the list, or null when the
+// text has no words.
+async function savePracticeList(passageId, name, rawText) {
+  const result = readText(rawText, name);
+  if (!result.entries.length) return null;
+  const lists = await store.getLists();
+  const same = lists.find((l) => l.fromPassage === passageId) || lists.find((l) => !l.fromPassage && l.name === name);
+  const entries = withIds(result.entries, same ? same.entries || [] : []);
+  return store.saveList({ ...(same || { id: uid() }), name, rawText, entries, fromPassage: passageId });
+}
 
 const PREVIEW_DELAY = 200;
 const DRAFT_DELAY = 250;
@@ -115,6 +132,21 @@ export default async function create(params) {
   const pasteBtn = button({ label: 'Paste', icon: 'clipboard', variant: 'tinted', onTap: () => paste() });
   const fileBtn = button({ label: 'Open file…', icon: 'upload', variant: 'tinted', onTap: () => openFile() });
   const notices = h('div', { class: 'imp-notices' });
+  let saveAsList = store.settings().passageSaveList !== false;
+  const listSwitch = toggle({
+    checked: saveAsList,
+    label: 'Also save as a practice list',
+    onChange: (v) => {
+      saveAsList = v;
+      store.setSetting('passageSaveList', v);
+    },
+  });
+  const listRow = h(
+    'div',
+    { class: 'pi-savelist', hidden: kind !== 'wordlist' },
+    h('div', { class: 'pi-savelist-text' }, h('span', { class: 'pi-savelist-title' }, 'Also save as a practice list'), h('span', { class: 'pi-savelist-sub' }, 'With its parts of speech, in Lists. Saving it again updates the same list.')),
+    listSwitch,
+  );
   const previewHost = h('div', { class: 'imp-preview' });
   const saveBtn = button({ label: 'Save', size: 'large', block: true, disabled: true, onTap: () => save() });
   const saveLabel = saveBtn.querySelector('span');
@@ -130,6 +162,7 @@ export default async function create(params) {
       h('div', { class: 'imp-actions' }, pasteBtn, fileBtn),
       ta,
       notices,
+      listRow,
       h('label', { class: 'imp-label' }, 'Passage name'),
       nameField,
       previewHost,
@@ -146,6 +179,7 @@ export default async function create(params) {
     kind = v === 'wordlist' ? 'wordlist' : 'passage';
     kindControl.setValue(kind);
     intro.textContent = INTRO[kind];
+    listRow.hidden = kind !== 'wordlist';
     ta.placeholder = kind === 'wordlist' ? WORD_LIST_PLACEHOLDER : PLACEHOLDER;
     s.setTitle(titleOf());
     preview();
@@ -258,16 +292,19 @@ export default async function create(params) {
     const name = nameField.value.trim() || result.name || 'Untitled';
     const rawText = ta.value;
     try {
+      const asList = kind === 'wordlist' && saveAsList;
       if (editing) {
         const latest = (await store.getPassage(editing.id)) || editing;
         await store.savePassage({ ...latest, name, rawText, kind });
+        const list = asList ? await savePracticeList(editing.id, name, rawText) : null;
         discardDraft();
-        toast(kind === 'wordlist' ? 'Word list updated' : 'Passage updated');
+        toast(kind === 'wordlist' ? (list ? 'Word list and practice list updated' : 'Word list updated') : 'Passage updated');
         await pop();
       } else {
         const saved = await store.savePassage({ id: uid(), name, rawText, kind });
+        const list = asList ? await savePracticeList(saved.id, name, rawText) : null;
         discardDraft();
-        toast(kind === 'wordlist' ? 'Word list saved' : 'Passage saved');
+        toast(kind === 'wordlist' ? (list ? 'Word list saved, also in Lists' : 'Word list saved') : 'Passage saved');
         await pop();
         push('passage', { passageId: saved.id });
       }

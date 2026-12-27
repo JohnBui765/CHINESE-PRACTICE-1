@@ -30,6 +30,7 @@ import { WRITE_MAX_CHARS } from '../core/strokes.js';
 import { isDue, boxLabel } from '../core/srs.js';
 import { startOfDay, DAY } from '../core/util.js';
 import { exampleNode, partsNode, pinyinNode, sayButton } from '../screens/practice/recall.js';
+import { posLine } from './pos.js';
 
 function say(text) {
   const s = store.settings();
@@ -249,6 +250,8 @@ async function open(entry, { entries, progress, drill }) {
     writable ? button({ label: 'Write it', icon: 'pencil', size: 'large', block: true, className: 'wd-write', onTap: () => openDrill() }) : null,
     drawable.length ? h('p', { class: 'sk-note' }, 'Mainland China stroke order. Your textbook has the last word.') : null,
     h('div', { class: 'rc-row' }, pinyinNode(entry, 'rc-pinyin'), entry.meaning ? h('div', { class: 'rc-meaning' }, entry.meaning) : null),
+    // The part of speech: the word's own, else the HSK dictionary's for the same word and reading.
+    posLine(entry.partOfSpeech ? entry : (entry.hsk ? null : hskMatches(entry, dict.byWord).find((he) => he.partOfSpeech)) || {}, say),
     entry.unsure ? h('div', { class: 'rc-unsure' }, 'The AI was not sure about this line: check it.') : null,
     warning ? h('div', { class: ['ent-warn', warning.red && 'red'] }, warning.text) : null,
     entry.hsk ? hskExamples(entry) : exampleNode(entry, { speak: say }),

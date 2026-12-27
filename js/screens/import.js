@@ -4,7 +4,7 @@
 import { h } from '../ui/dom.js';
 import { screen, section, row, button, textArea, textField, emptyState, toast } from '../ui/components.js';
 import { pop, push } from '../ui/router.js';
-import { readText as readClipboard } from '../ui/clipboard.js';
+import { readText as readClipboard, copyText } from '../ui/clipboard.js';
 import { pickFile, readTextFile } from '../ui/files.js';
 import { keepVisible } from '../ui/viewport.js';
 import * as store from '../data/store.js';
@@ -111,6 +111,23 @@ export default async function create(params) {
 
   const pasteBtn = button({ label: 'Paste', icon: 'clipboard', variant: 'tinted', onTap: () => paste() });
   const fileBtn = button({ label: 'Open file…', icon: 'upload', variant: 'tinted', onTap: () => openFile() });
+  // Copy AI prompt: parts of speech (2026-12-27). The prompt is loaded now, so the copy happens
+  // inside the tap (iOS); the list in the box is added under it. The AI's reply is pasted back
+  // into the box: its part-of-speech column is read and kept.
+  let posPrompt = '';
+  fetch('prompts/parts-of-speech.txt')
+    .then((res) => (res.ok ? res.text() : ''))
+    .then((text) => (posPrompt = text))
+    .catch(() => {});
+  const posBtn = button({ label: 'Copy AI prompt: parts of speech', icon: 'copy', variant: 'plain', className: 'imp-pos-btn', onTap: () => copyPosPrompt() });
+  function copyPosPrompt() {
+    const list = ta.value.trim();
+    if (!list) return toast('Paste or open a list first.', { icon: 'info' });
+    if (!posPrompt) return toast('The prompt is not loaded yet. Try again in a moment.', { icon: 'info' });
+    copyText(`${posPrompt.trimEnd()}\n${list}\n`).then((ok) =>
+      toast(ok ? 'Prompt copied. Paste the AI’s reply here.' : 'Could not copy the prompt.', ok ? {} : { icon: 'xCircle', tone: 'red' }),
+    );
+  }
   const notices = h('div', { class: 'imp-notices' });
   const previewHost = h('div', { class: 'imp-preview' });
   const saveBtn = button({ label: 'Save', size: 'large', block: true, disabled: true, onTap: () => save() });
@@ -121,7 +138,7 @@ export default async function create(params) {
     largeTitle: false,
     solidNav: true,
     left: [{ label: 'Cancel', onTap: () => cancel() }],
-    body: [h('div', { class: 'imp-actions' }, pasteBtn, fileBtn), ta, notices, h('label', { class: 'imp-label' }, 'List name'), nameField, previewHost],
+    body: [h('div', { class: 'imp-actions' }, pasteBtn, fileBtn), ta, posBtn, notices, h('label', { class: 'imp-label' }, 'List name'), nameField, previewHost],
     footer: [saveBtn],
   });
 
