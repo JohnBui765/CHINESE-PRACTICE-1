@@ -28,7 +28,7 @@ export function posTag(entry, { size = 'big', onTap = null, short = false, first
       title: posLabel(entry.partOfSpeech, sep),
       'aria-label': `Part of speech: ${posLabel(entry.partOfSpeech, sep)}`,
       'data-pos-say': posSpeech(entry.partOfSpeech, sep),
-      'data-pos-chars': rows.map((r) => r.zh).join(''),
+      'data-pos-chars': rows.map((r) => r.zh).join('/'), // the terms, '/' between them (the pop-up's gaps)
       onClick: onTap ? (e) => { e.stopPropagation(); onTap(entry, posSpeech(entry.partOfSpeech, sep)); } : undefined,
     },
     h('span', { class: 'pos-zh kai', lang: 'zh' }, zh),

@@ -14,17 +14,32 @@ import { h } from './dom.js';
 import { boxSet } from './gaozhi.js';
 import { wordCards, stripRows, textCells } from '../core/wordcards.js';
 import { posTag } from './pos.js';
-import { rowTags, tagText } from '../core/postags.js';
+import { rowTags, tagText, posOf } from '../core/postags.js';
+import { posRows } from '../core/pos.js';
 
 const YELLOW = { ch: '', kind: 'indent', joined: [], pinyin: '', sentence: null };
 
 // index: the word-class index (js/core/postags.js) for the tags under the sentences; the word and
-// its tiles get the file's own part of speech in a box beside them (Hanzi Drill, 2026-12-27).
+// its tiles get the file's own part of speech in a box beside them (Hanzi Drill, 2026-12-27);
+// the word falls back to the index, so it has a box whenever its sentences tag it.
 // They show while showPos is on.
 export function wordCardsView(passage, { columns, showPinyin = false, compare = false, translation = false, showPos = false, index = null } = {}) {
   const boxes = boxSet();
   const tagsOf = (rows) => (index ? rowTags(rows, (s) => tagText(passage.sentences[s] && passage.sentences[s].text, index)) : null);
-  const bigTag = (item) => (item && item.partOfSpeech ? h('div', { class: 'wl-pos' }, posTag(item, { size: 'big', button: true })) : null);
+  // The word's box: the label the file gives its line, else the one its sentences' tags use (the
+  // owner's lists, then the HSK dictionary), so the word never lacks a box its sentences have.
+  const labelled = (item) => {
+    if (!item) return null;
+    if (item.partOfSpeech) return item;
+    const hit = posOf(item.text, index);
+    return hit ? { ...item, partOfSpeech: hit.partOfSpeech, ...(hit.separable ? { separable: true } : {}) } : null;
+  };
+  const bigTag = (head) => {
+    const item = labelled(head);
+    if (!item) return null;
+    const many = posRows(item.partOfSpeech).length > 1;
+    return h('div', { class: ['wl-pos', 'wl-pos-big', many && 'wl-pos-many'] }, posTag(item, { size: 'big', button: true }));
+  };
   let group = 0;
   const englishOf = (i) => (passage.sentences[i] && passage.sentences[i].meaning) || '';
   const gloss = (pinyin, meaning, cls) =>

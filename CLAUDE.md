@@ -113,9 +113,16 @@ to it is in the project folder, `pos-check/`).
 - **Passages:** a fourth grid line in each `.gz-row` (`.gz-pos`, `tagCells` in `ui/gaozhi.js`):
   one box = the term's first character (名), two = the term (名词), three or more = term and
   abbreviation; several labels: the first and "+". Word cards: a big box beside the word
-  (`.wl-pos`), a small one in a chunk's tile, tags under the sentence strips (the file's own
-  labels first). Tap a tag: `speak(posSpeech)` and the stroke pop-up writes its characters one
-  after the other (`strokePopup` reads `data-pos-chars`); long press (`HOLD_MS`): the word's page
+  (`.wl-pos-big`, as tall as one box of the word; two or three labels smaller, `.wl-pos-many`),
+  a small one in a chunk's tile, tags under the sentence strips (the file's own labels first).
+  The word's box takes the file's label, else the index's (`posOf` in `postags.js`: the lists,
+  then HSK), so it shows whenever its sentences are tagged (fixed 2026-12-27: it read the file
+  only, and a saved word list without the column had no box). Tap a tag: `speak(posSpeech)` and
+  the stroke pop-up shows **every character of the term in its own box, in one row, all written
+  at the same time** (the owner's wish, 2026-12-27; `data-pos-chars` = the terms with `/`
+  between them, `popupCells`: each box at most the one-character size, shrunk to fit the screen,
+  at least `MIN_CELL` 44 px, 6 px between boxes, 16 px between terms; `popupPlace` takes the
+  row's width and height); a tap on the pop-up writes them all again; long press (`HOLD_MS`): the word's page
   (`lineEntry` for a card's line). Chip **Parts of speech** in the corner panel (setting
   `passagePos`, default on). Honest limit: a tag says what the lists say about the word, not
   which use the sentence has. The copied `js/core/grid/passage.js` keeps the line's

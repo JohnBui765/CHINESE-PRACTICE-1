@@ -9,7 +9,8 @@ import { readText, toLessonText, boxText, chineseChars } from '../../js/core/ext
 import { withIds, rereadForPos, sameMeaning } from '../../js/core/lists.js';
 import { clash, isPair } from '../../js/core/match.js';
 import { bankFor } from '../../js/core/gaps.js';
-import { posIndex, tagText, rowTags } from '../../js/core/postags.js';
+import { posIndex, tagText, rowTags, posOf } from '../../js/core/postags.js';
+import { popupCells, popupPlace, MIN_CELL } from '../../js/ui/gaozhi.js';
 import { readHsk } from '../../js/core/hsk.js';
 import { readPassage, gaozhiRows } from '../../js/core/gaozhi.js';
 import { cardLines, ownLabelled, lineEntry } from '../../js/core/wordcards.js';
@@ -155,4 +156,34 @@ test('HSK 1-3: every word has a part of speech from the list (written by AI, unc
   assert.equal(get('爱').meaning, 'to love; to like');
   assert.ok(get('睡觉').separable);
   assert.equal(get('还', 'huán').partOfSpeech, 'v.');
+});
+
+test('a card’s word without a label in the file gets the one its sentences use (posOf)', () => {
+  const index = posIndex([{ word: '时候', partOfSpeech: 'n.' }], [{ word: '睡觉', partOfSpeech: 'v.', separable: true }]);
+  assert.equal(posOf('时候', index).partOfSpeech, 'n.');
+  assert.ok(posOf('睡觉', index).separable);
+  assert.equal(posOf('饭店', index), null);
+  assert.equal(posOf('时候', null), null);
+});
+
+test('a tag’s pop-up: one box per character, all in one row that fits the screen', () => {
+  // 名词 from a big tag: two boxes as big as one character's pop-up would be, if they fit.
+  const two = popupCells([['名', '词']], 188, 500);
+  assert.equal(two.cell, 188);
+  assert.deepEqual(two.lefts, [0, 194]);
+  assert.equal(two.width, 382);
+  // On a phone (359 px of room) they shrink to fit.
+  const phone = popupCells([['名', '词']], 220, 359);
+  assert.ok(phone.width <= 359 && phone.cell < 220);
+  // 能愿动词: four boxes; 动词/介词/副词: six, with a wider gap between the terms.
+  assert.ok(popupCells([['能', '愿', '动', '词']], 120, 359).width <= 359);
+  const three = popupCells([['动', '词'], ['介', '词'], ['副', '词']], 120, 359);
+  assert.equal(three.lefts.length, 6);
+  assert.equal(three.lefts[2] - three.lefts[1], three.cell + 16);
+  assert.ok(three.cell >= MIN_CELL);
+  // One character: one box, the old size.
+  assert.deepEqual(popupCells([['好']], 150, 359), { cell: 150, width: 150, lefts: [0] });
+  // A wide, low pop-up is placed by its own height.
+  const area = { left: 0, right: 375, top: 0, bottom: 700, width: 375, height: 700 };
+  assert.deepEqual(popupPlace({ left: 180, right: 200, top: 500, bottom: 520, width: 20, height: 20 }, area, 300, 10, 8, null, 140), { left: 40, top: 350, below: false });
 });

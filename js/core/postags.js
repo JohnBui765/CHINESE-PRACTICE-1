@@ -29,6 +29,13 @@ export function posIndex(...groups) {
   return index;
 }
 
+// The label of one word (a card's word in Passages), or null: the same key as the tags under
+// the sentences, so the word gets what its sentences show (Hanzi Drill, 2026-12-27).
+export function posOf(word, index) {
+  const key = keyOf(word);
+  return (index && key && index.get(key)) || null;
+}
+
 // The labelled words of `text`, left to right, longest match first:
 // [{ start, end, word, partOfSpeech, separable, entry }] (places are code points of the text).
 export function tagText(text, index) {

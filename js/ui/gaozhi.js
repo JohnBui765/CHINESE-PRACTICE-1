@@ -293,15 +293,39 @@ export function popupSize(boxWidth) {
 // screen): centred over the box and above it, or below it when there is no room above; never
 // past the edges, and never over `avoid` (the corner button: then it moves up). Returns
 // { left, top, below }.
-export function popupPlace(boxRect, area, size, gap = 10, margin = 8, avoid = null) {
+// size: the pop-up's width; height: its height (the same for one square box).
+export function popupPlace(boxRect, area, size, gap = 10, margin = 8, avoid = null, height = size) {
   const cx = boxRect.left + boxRect.width / 2;
   const left = Math.round(Math.min(area.right - size - margin, Math.max(area.left + margin, cx - size / 2)));
-  const above = boxRect.top - gap - size;
+  const above = boxRect.top - gap - height;
   const below = above < area.top + margin;
-  let top = Math.round(below ? Math.min(boxRect.bottom + gap, area.bottom - size - margin) : above);
-  const overlaps = avoid && left < avoid.right && left + size > avoid.left && top < avoid.bottom && top + size > avoid.top;
-  if (overlaps) top = Math.round(Math.max(area.top + margin, avoid.top - gap - size));
+  let top = Math.round(below ? Math.min(boxRect.bottom + gap, area.bottom - height - margin) : above);
+  const overlaps = avoid && left < avoid.right && left + size > avoid.left && top < avoid.bottom && top + height > avoid.top;
+  if (overlaps) top = Math.round(Math.max(area.top + margin, avoid.top - gap - height));
   return { left, top, below: top > boxRect.top };
+}
+
+// The boxes of a pop-up that writes several characters together (a part-of-speech term such as
+// 名词, or every term of 动词/介词): `terms` = the characters of each term. Each box is `size`
+// (the one-character size) or smaller, so the row fits `room` px; never below MIN_CELL. Returns
+// { cell, width, gaps: [the left of each box] } (Hanzi Drill, 2026-12-27).
+export const CELL_GAP = 6;
+export const TERM_GAP = 16;
+export const MIN_CELL = 44;
+export function popupCells(terms, size, room) {
+  const n = terms.reduce((a, t) => a + t.length, 0);
+  const between = (n - terms.length) * CELL_GAP + (terms.length - 1) * TERM_GAP;
+  const cell = Math.floor(Math.max(MIN_CELL, Math.min(size, (room - between) / Math.max(1, n))));
+  const lefts = [];
+  let x = 0;
+  terms.forEach((term, t) => {
+    if (t) x += TERM_GAP - CELL_GAP;
+    for (let k = 0; k < term.length; k++) {
+      lefts.push(x);
+      x += cell + CELL_GAP;
+    }
+  });
+  return { cell, width: x - CELL_GAP, lefts };
 }
 
 // host: the screen element (the pop-up is placed inside it); scroller: its scrolling part.
@@ -314,7 +338,7 @@ export function popupPlace(boxRect, area, size, gap = 10, margin = 8, avoid = nu
 export function strokePopup(host, scroller, { avoid = () => null } = {}) {
   const el = h('div', { class: 'gz-pop', hidden: true, role: 'dialog', 'aria-label': 'Stroke order' });
   host.appendChild(el);
-  let glyph = null;
+  let glyphs = []; // one stroke player per box (several for a part-of-speech term)
   let current = null; // the box element shown
   let run = 0; // the newest show(); an older one that finishes loading later does nothing
 
@@ -323,14 +347,20 @@ export function strokePopup(host, scroller, { avoid = () => null } = {}) {
   }
 
   function drop() {
-    if (glyph) glyph.stop();
-    glyph = null;
+    for (const glyph of glyphs) glyph.stop();
+    glyphs = [];
   }
 
-  // boxEl: a character's box (data-ch), or a part-of-speech tag (data-pos-chars: 名词), whose
-  // characters are written one after the other (Hanzi Drill, 2026-12-27).
+  // boxEl: a character's box (data-ch), or a part-of-speech tag (data-pos-chars: 名词, or
+  // 动词/介词): then every character gets its own box, in one row, and all are written at the
+  // same time (Hanzi Drill, 2026-12-27, the owner's wish).
   async function show(boxEl) {
-    const chars = [...(boxEl.dataset.posChars || boxEl.dataset.ch || '')];
+    const tag = !!boxEl.dataset.posChars;
+    const terms = (boxEl.dataset.posChars || boxEl.dataset.ch || '')
+      .split('/')
+      .map((t) => [...t])
+      .filter((t) => t.length);
+    const chars = terms.flat();
     if (!chars.length) return;
     if (current === boxEl && !el.hidden) return replay();
     mark(false);
@@ -340,47 +370,50 @@ export function strokePopup(host, scroller, { avoid = () => null } = {}) {
     const hostRect = host.getBoundingClientRect();
     const scrollRect = scroller.getBoundingClientRect();
     const r = boxEl.getBoundingClientRect();
-    const size = popupSize(boxEl.dataset.posChars ? Math.max(r.height * 0.9, 22) : r.width);
+    const size = popupSize(tag ? Math.max(r.height * 0.9, 22) : r.width);
+    const { cell, width, lefts } = popupCells(terms, size, scrollRect.width - 16);
     const rel = (x) => ({ left: x.left - hostRect.left, right: x.right - hostRect.left, top: x.top - hostRect.top, bottom: x.bottom - hostRect.top, width: x.width, height: x.height });
     const keep = avoid();
-    const place = popupPlace(rel(r), rel(scrollRect), size, 10, 8, keep ? rel(keep) : null);
-    Object.assign(el.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${size}px`, height: `${size}px` });
+    const place = popupPlace(rel(r), rel(scrollRect), width, 10, 8, keep ? rel(keep) : null, cell);
+    Object.assign(el.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${width}px`, height: `${cell}px` });
     el.classList.toggle('below', place.below);
-    for (let k = 0; k < chars.length; k++) {
-      const ch = chars[k];
-      const data = await strokeData(ch);
-      if (id !== run) return;
-      drop();
+    el.classList.toggle('gz-pop-row', chars.length > 1);
+    // Every character's data first, so all the boxes start at the same moment.
+    const loaded = await Promise.all(
+      chars.map(async (ch) => {
+        const data = await strokeData(ch);
+        return { ch, data, black: data ? await radicalStrokes(ch, data.strokes.length) : [] };
+      }),
+    );
+    if (id !== run) return;
+    drop();
+    const cells = loaded.map(({ ch, data, black }, k) => {
+      const style = { left: `${lefts[k]}px`, width: `${cell}px`, height: `${cell}px` };
       if (data) {
-        const black = await radicalStrokes(ch, data.strokes.length);
-        if (id !== run) return;
-        glyph = familyGlyph(data, size, { inherited: black, label: ch, speed: strokeSpeed, outline: true, dot: true, number: true });
-        el.replaceChildren(glyph.el);
-        el.hidden = false;
-        const done = await glyph.play();
-        if (id !== run || done === false) return;
-      } else {
-        // Not one of the 3,500 common characters: no stroke data, the character itself.
-        el.replaceChildren(
-          h('span', { class: 'gz-pop-still kai', lang: 'zh', style: { fontSize: `${Math.round(size * 0.7)}px` } }, ch),
-          h('span', { class: 'gz-pop-note' }, 'No stroke order for this character'),
-        );
-        el.hidden = false;
+        const glyph = familyGlyph(data, cell, { inherited: black, label: ch, speed: strokeSpeed, outline: true, dot: true, number: true });
+        glyphs.push(glyph);
+        return h('div', { class: 'gz-pop-cell', style }, glyph.el);
       }
-      if (k < chars.length - 1) {
-        await new Promise((ok) => setTimeout(ok, data ? 450 : 800));
-        if (id !== run) return;
-      }
-    }
+      // Not one of the 3,500 common characters: no stroke data, the character itself.
+      return h(
+        'div',
+        { class: 'gz-pop-cell', style },
+        h('span', { class: 'gz-pop-still kai', lang: 'zh', style: { fontSize: `${Math.round(cell * 0.7)}px` } }, ch),
+        chars.length === 1 ? h('span', { class: 'gz-pop-note' }, 'No stroke order for this character') : null,
+      );
+    });
+    el.replaceChildren(...cells);
+    el.hidden = false;
+    playAll();
+  }
+
+  // Every box writes its character, all starting together.
+  function playAll() {
+    return Promise.all(glyphs.map((glyph) => glyph.play()));
   }
 
   function replay() {
-    if (current && current.dataset.posChars) {
-      const again = current;
-      current = null;
-      return show(again);
-    }
-    if (glyph) glyph.play();
+    playAll();
   }
 
   function hide() {
