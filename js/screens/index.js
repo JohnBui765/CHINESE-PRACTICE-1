@@ -16,6 +16,9 @@ import tests from './tests.js';
 import test from './test.js';
 import testRun from './test-run.js';
 import testResults from './test-results.js';
+import basics from './basics.js';
+import basicsLesson from './basics-lesson.js';
+import basicsQuiz from './basics-quiz.js';
 
 export function registerScreens(register) {
   register('today', today);
@@ -34,4 +37,7 @@ export function registerScreens(register) {
   register('test', test); // params { testId }
   register('test-run', testRun, { persist: false }); // modal; params { testId, mode } or { runId } or { runId, review, at }
   register('test-results', testResults, { persist: false }); // modal; params { runId }
+  register('basics', basics); // Basics (入门): the seven lessons, from the Families tab or Today
+  register('basics-lesson', basicsLesson); // params { id }
+  register('basics-quiz', basicsQuiz, { persist: false }); // modal; params { id }
 }

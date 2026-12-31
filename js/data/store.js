@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   passagePos: true, // Passages: show the part-of-speech tags next to the words
   passageSaveList: true, // Passages: a word list added there is also saved as a practice list
   kaiFont: 'kaiti', // the handwriting font: 'kaiti' (Windows' KaiTi, when the device has it) or 'ukai' (the backup)
+  basics: Object.freeze({ done: [], best: {} }), // Basics lessons: the ids passed (done) and the best quiz score of each ({ right, total })
 });
 
 const APP_ID = 'chinese-practice-1';

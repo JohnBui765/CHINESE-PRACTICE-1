@@ -69,7 +69,7 @@ app can be copied to the other:
   `js/core/extract.js` (the part-of-speech column, capital letters), `js/core/grid/extract.js`
   (capital letters), `js/core/grid/passage.js` (keeps a word list's parts of speech, capital
   letters). A fix copied from Hanzi Grid must keep these changes.
-- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi,wordcards,speed}.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
+- New here: `js/core/{lists,strokes,pinyincheck,choose,drill,hsk,gaps,match,parts,gaozhi,wordcards,speed,basics}.js`, `js/ui/basics.js`, `js/screens/basics{,-lesson,-quiz}.js`, `css/screens/basics.css`, `data/basics/`, `tests/unit/basics.test.js`, `js/data/{chars,sample,strokes,hsk,parts}.js`,
   `js/ui/{files,strokes,word,drill,glyph,family,gaozhi,wordcards,speed}.js`, `js/ui/speech.js` (Vocab Studio's, pointed at Chinese voices),
   `js/screens/{import,list-detail,families,family,passages,passage,passage-import}.js`, `js/screens/practice/{recall,write,pinyin,choose,match}.js`,
   `css/screens/{hanzi,families,passages}.css`, `tools/{update-sw,make-icons,make-strokes,make-parts}.mjs`, `icons/`,
@@ -680,6 +680,44 @@ sound buttons), and a **Word list** mode (below), chosen before the text is past
   owner's iPhone: the layout at 19-point boxes, tap and long press with a finger, the pop-up's
   animation, PingFang in Compare, the speech and its glow, chained sentences on iOS, the word cards.
 
+## Basics (入门 rùmén: how characters work)
+
+Asked for on 2026-12-31 (plan and picks in the project folder, `basics-plan/`): a beginner's
+course written **from scratch** for this app. The owner's rule: learn from another teacher's
+page only what is general knowledge; never copy its wording, examples, order, pictures or code.
+
+- **Content** (`data/basics/lessons.json`, written by AI, Vietnamese not checked by a person):
+  7 lessons (`chars`, `strokes`, `order`, `structure`, `making`, `radicals`, `history`), each
+  with sections `{ title, zh, py, vi, text[], ex[], layout?, strokes?, pairs?, stat?, radicals?,
+  link? }`, `write` (characters for Write it), `quiz` ([[type, count]]), `facts`, `kinds`; plus
+  `pairs` (30 simplified/traditional pairs) and `pass` (0.7). An example `{ c, hi | parts |
+  radical, cap }` is written by the stroke player (`familyGlyph`): `hi` = its strokes orange,
+  `parts` = the first part black, `radical` = the radical black. **Every `hi` index was checked
+  by eye on a numbered drawing of the stroke data.**
+- **Stroke names** (`data/basics/strokes.json`): the 5 classes of the 2020 stroke-order standard
+  (1 横 2 竖 3 撇 4 点 5 折; 提 under 横, 捺 under 点, every turn or hook under 折) and 23 named
+  strokes with pinyin, English, Vietnamese (ngang, sổ, phẩy, chấm, mác, hất, ngang gập…) and an
+  example `{ c, i }` (the stroke's place, checked against the data).
+- **Quiz** (`js/core/basics.js`, pure, `tests/unit/basics.test.js`): `makeQuiz(lesson, ctx)` makes
+  every question from the data: `count` (strokes of an HSK 1 character), `next` (3 candidate
+  strokes over the written ones), `nameStroke`, `simpTrad`, `build` (two parts and their places
+  from `parts.json`: left/right, top/bottom, around/inside), `sound` (which orange part gives
+  the sound: role s or b), `radical` (orange = `rec.radical`), `kind` (the lesson's `kinds`),
+  `fact`. A question has `options` and `answer`; the tests check one right answer each.
+- **Screens:** `basics` (the list; tick = passed, best score, Start on the next), `basics-lesson`
+  (`{ id }`: cards, examples written one after the other when a card comes on screen, the stroke
+  speed control, Write them yourself, footer Check yourself), `basics-quiz` (modal, `{ id }`, the
+  practice screens' look; the end: ring, Lesson passed / Nearly there, missed characters → word
+  page, Try again, Done). Ways in: a card at the top of the Families tab (hidden while
+  searching) and on Today until the first lesson is passed. UI pieces in `js/ui/basics.js`
+  (`staticGlyph`, `layoutIcon`, `exampleBox`, `termLine`, `say`), CSS `css/screens/basics.css`.
+- **Progress:** the setting `basics` = `{ done: [ids], best: { id: { right, total } } }` (in the
+  settings store, so in backups; no new IndexedDB store). Not in the Leitner review.
+- **Not built (release 2):** "Which layout?" and "kind of every character" from Make Me a
+  Hanzi's decomposition and etymology (a `parts.json` rebuild), stroke names for every stroke of
+  HSK 1-3, ancient-script pictures. Not verified: anything in a real browser or on the iPhone
+  (a jsdom run in the build session opened every lesson and finished every quiz without errors).
+
 ## Tests (测验: unit tests with scaffolding)
 
 Built December 2026 for the owner's HSK 1 tests (Bài 1–15: Set 1 with listening, Set 2 multiple
@@ -780,7 +818,7 @@ characters in the older Taiwan form (真 as 眞, also 慎 填 嗔 瞋 稹 滇). 
 
 ## Screens
 
-Tabs **Today · Lists · Passages · Families · Settings** (the Vocab Studio shell: navigation stack with swipe back,
+Tabs **Today · Lists · Passages · Families · Settings** (Basics opens from Families and Today; the Vocab Studio shell: navigation stack with swipe back,
 restored after iOS evicts the app; modals from the bottom).
 
 - **Today:** onboarding on first run (Add your first list / Try a sample list: Bài 7), storage
@@ -940,6 +978,8 @@ transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/out
    auto-save of word lists, the label on the word page and recall cards, the prompt, HSK 1-3
    labels, capital letters in words. Not verified: anything in a browser (no Chromium in that
    session), the HSK labels by a person.
+3j. **Basics (入门)** — release 1 done (2026-12-31; see "Basics"): 7 lessons, 9 question types,
+   Vietnamese stroke names. Not verified in a browser or on the iPhone.
 3h. **Stroke speed everywhere** — done (2026-12-25; see "Stroke speed"): one setting, nine
    levels, the – / + control on every stroke screen, a Settings slider, Hanzi Writer converted.
    Not verified: anything in a browser (no Chromium; the browser test's checks were written,

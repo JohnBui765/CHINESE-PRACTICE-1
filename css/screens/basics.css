@@ -1,0 +1,261 @@
+/* Basics (入门): the way in (Families tab, Today), the list of lessons (screens/basics.js), a
+   lesson page (screens/basics-lesson.js) and its quiz (screens/basics-quiz.js). The glyphs use
+   the stroke player's classes (families.css): black = fg-old, orange = fg-new. */
+
+/* ---------- the way in ---------- */
+.bs-entry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 14px 14px 14px 16px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--label);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.bs-entry:active { background: var(--fill); }
+.bs-entry > svg { flex: none; color: var(--label-3); }
+.bs-entry-glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  background: var(--accent-tint);
+  color: var(--accent-on-tint);
+  font-size: 24px;
+}
+.bs-entry-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.bs-entry-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); }
+.bs-entry-title { font-size: 17px; font-weight: 600; }
+.bs-entry-sub { font-size: 14px; color: var(--label-2); }
+.today-basics { margin-top: 4px; }
+
+/* ---------- the list of lessons ---------- */
+.bs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 9px 14px;
+  border: 0;
+  border-top: 0.5px solid var(--separator);
+  background: var(--card);
+  color: var(--label);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.bs-row:first-child { border-top: 0; }
+.bs-row:active { background: var(--fill); }
+.bs-row > svg { flex: none; color: var(--label-3); }
+.bs-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--separator);
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bs-mark.next { border-color: var(--accent); color: var(--accent); }
+.bs-mark.done { border-color: var(--green); background: var(--green); color: #fff; }
+.bs-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.bs-row-title { font-size: 16px; }
+.bs-row-sub { font-size: 13px; color: var(--label-2); }
+.bs-row-sub .kai { font-size: 15px; color: var(--label); }
+.bs-start {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent-fill);
+  color: var(--on-fill);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bs-best { flex: none; font-size: 13px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.bs-best.done { color: var(--green-text); }
+
+/* ---------- a lesson page ---------- */
+.bs-intro { margin: -4px 0 14px; }
+.bs-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.bs-speed { margin-top: 10px; }
+.bs-card {
+  margin: 0 0 12px;
+  padding: 14px 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.bs-card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+.bs-card-titles { min-width: 0; flex: 1; }
+.bs-card-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.25; }
+.bs-term { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 0; margin-top: 2px; }
+.bs-term-zh {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label);
+  font-size: 19px;
+  cursor: pointer;
+}
+.bs-term-py { font-size: 14px; color: var(--blue-text); }
+.bs-term-vi { font-size: 14px; color: var(--label-2); }
+.bs-term-vi::before { content: '·'; margin-right: 8px; color: var(--label-3); }
+.bs-text { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--label); }
+
+.bs-layout { flex: none; margin-top: 2px; }
+.bs-layout .bs-la { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.2; }
+.bs-layout .bs-lb { fill: var(--orange-tint); stroke: var(--orange); stroke-width: 1.2; }
+
+.bs-ex-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.bs-ex { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 76px; }
+.bs-ex-box {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bs-ex-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+.bs-ex-char { display: none; }
+.bs-ex-sub { font-size: 11.5px; line-height: 1.25; color: var(--label-2); text-align: center; max-width: 82px; }
+.fg .bs-fallback { fill: var(--label); font-family: var(--kai-family, serif); }
+
+/* the stroke names */
+.bs-strokes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.bs-stroke {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--label);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.bs-stroke:active { background: var(--fill-2); }
+.bs-stroke-box { flex: none; display: block; }
+.bs-stroke-text { display: flex; flex-direction: column; min-width: 0; }
+.bs-stroke-zh { display: flex; align-items: baseline; gap: 5px; }
+.bs-stroke-zh .kai { font-size: 17px; }
+.bs-stroke-py { font-size: 12.5px; color: var(--blue-text); }
+.bs-stroke-cls {
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--card);
+  font-size: 11px;
+  color: var(--label-2);
+}
+.bs-stroke-vi { font-size: 13.5px; font-weight: 600; }
+.bs-stroke-en { font-size: 11.5px; color: var(--label-2); }
+
+/* simplified and traditional */
+.bs-pairs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.bs-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  padding: 6px 4px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+.bs-pair-s { font-size: 28px; }
+.bs-pair-t { font-size: 24px; color: var(--label-2); }
+.bs-pair-py { grid-column: 1 / -1; font-size: 11.5px; color: var(--blue-text); }
+.bs-pairs-key { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 12px; color: var(--label-2); }
+
+/* how common each kind is */
+.bs-stats { display: grid; gap: 8px; margin-top: 12px; }
+.bs-stat { display: grid; grid-template-columns: 74px 1fr 42px auto; align-items: center; gap: 8px; font-size: 14px; }
+.bs-stat-bar { height: 10px; border-radius: 5px; background: var(--fill); overflow: hidden; }
+.bs-stat-fill { display: block; height: 100%; border-radius: 5px; background: var(--orange); }
+.bs-stat-value { font-weight: 600; text-align: right; }
+.bs-stat-of { font-size: 12px; color: var(--label-2); }
+.bs-note { font-size: 12px; color: var(--label-2); }
+.bs-radicals { margin-top: 12px; }
+.bs-card > .btn { margin-top: 12px; }
+
+/* write them yourself */
+.bs-write { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.bs-write-chip {
+  min-width: 56px;
+  height: 56px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent-tint);
+  color: var(--label);
+  font-size: 30px;
+  cursor: pointer;
+}
+.bs-write-chip:active { background: var(--fill-2); }
+
+/* ---------- the quiz ---------- */
+.bq-card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.bq-sub { margin-top: 4px; font-size: 14px; color: var(--label-2); }
+.bq-show { display: flex; justify-content: center; gap: 18px; margin: 16px 0 4px; }
+.bq-big { font-size: 96px; line-height: 1.1; }
+.bq-part { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bq-part-word { font-size: 14px; color: var(--label-2); }
+.bq-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; margin-top: 16px; }
+.bq-opts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bq-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: 10px 8px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+.bq-opt:active { background: var(--fill-2); }
+.bq-opt:disabled { opacity: 1; cursor: default; }
+.bq-opt.glyph { padding: 6px; }
+.bq-opt.kai-opt .kai { font-size: 40px; line-height: 1.1; }
+.bq-opt-text { font-size: 16px; font-weight: 500; }
+.bq-opt-sub { font-size: 13px; color: var(--label-2); }
+.bq-opts:has(.wide) { grid-template-columns: 1fr; }
+.bq-opt.right { border-color: var(--green); background: var(--green-tint); }
+.bq-opt.wrong { border-color: var(--red); background: var(--red-tint); }
+.bq-result { padding-top: 12px; }
+.bq-missed { margin-top: 18px; text-align: center; }
+.bq-missed-label { font-size: 13px; font-weight: 600; color: var(--label-2); }
+.bq-missed .bs-write { justify-content: center; }
+.bq-end { display: grid; gap: 10px; width: 100%; max-width: 360px; margin: 24px auto 0; }

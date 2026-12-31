@@ -132,6 +132,17 @@ the pinyin, so the voice applies the natural tone changes itself.
 A card you miss comes back later in the same session. Every card is scheduled for review: after
 1, 3, 7, 14 and 30 days when you keep knowing it, sooner when you miss it.
 
+### Learn how characters work (Basics, 入门)
+
+New to characters? **Basics** (at the top of the Families tab, and on Today until you pass the
+first lesson) is seven short lessons: what a character is, strokes (each with its Chinese,
+pinyin, English and Vietnamese name: 横 héng · ngang), stroke order, how a character is put
+together, how characters were made, radicals, and where the script came from. The examples write
+themselves as you scroll, at your stroke speed; tap a box to see it again, tap its caption to open
+its page. Each lesson ends with **Check yourself**: ten questions made from HSK words, new ones
+each time. Seven right passes the lesson and ticks it on the list. Basics is not part of the
+Today review.
+
 ### See how characters grow from their parts (Families, 字族)
 
 The **Families** tab is a dictionary of parts. At the top: **your ten maps** (子 见 白 可 元 门 青
@@ -228,6 +239,8 @@ it is opened online. Tap Update. Nothing you saved is lost.
       at the end.
 - [ ] Lists tab → search **water**: HSK 4–6 words (浇, 污水…) show under HSK 1–6, each with its level;
       open one: one example sentence with a speaker.
+- [ ] **Families** tab → **Basics** → lesson 2 (Strokes): the examples write themselves; the stroke
+      names show Chinese, pinyin and Vietnamese. **Check yourself**: answer ten questions, see the score.
 - [ ] **Families** tab → 见: the characters grow from 见 (现 视 觉, then 观 规 览), 现 in blue. Tap a box, then 现:
       its page lists the families 王 and 见.
 - [ ] **Passages** tab → **+** → paste a Hanzi Grid passage reply → Save: the rows break where

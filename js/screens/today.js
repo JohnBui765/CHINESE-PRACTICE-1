@@ -53,6 +53,18 @@ function relativeDay(ms, now = Date.now()) {
 
 /* ---------- blocks ---------- */
 
+// Until the first Basics lesson is passed: a way into Basics (入门) for someone new to characters.
+function basicsCard() {
+  return h(
+    'button',
+    { type: 'button', class: 'bs-entry today-basics', onClick: () => push('basics') },
+    h('span', { class: 'bs-entry-glyph kai', lang: 'zh' }, '入门'),
+    h('span', { class: 'bs-entry-text' }, h('span', { class: 'bs-entry-kicker' }, 'Basics · rùmén'), h('span', { class: 'bs-entry-title' }, 'New to characters? Start here'), h('span', { class: 'bs-entry-sub' }, 'Strokes, stroke order and parts, in seven short lessons')),
+    icon('chevronRight', { size: 18 }),
+  );
+}
+const basicsStarted = () => (store.settings().basics?.done || []).length > 0;
+
 function onboarding() {
   const step = (n, iconName, color, title, text) =>
     h(
@@ -204,6 +216,7 @@ export default async function create() {
 
     if (!lists.length) {
       blocks.push(onboarding());
+      if (!basicsStarted()) blocks.push(basicsCard());
       body.replaceChildren(...blocks);
       return;
     }
@@ -232,6 +245,7 @@ export default async function create() {
       }
     }
     blocks.push(reviewCard({ ...due, nextDue, limit: settings.reviewLimit || 20, secondary: resuming }));
+    if (!basicsStarted()) blocks.push(basicsCard());
 
     const streak = streakDays(history, now);
     blocks.push(

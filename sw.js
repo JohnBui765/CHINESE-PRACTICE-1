@@ -5,10 +5,11 @@
 // cache of this app is named "chinese-practice-1-<VERSION>", it is opened by name (never
 // caches.match(), which searches every app's caches), and on activate only caches that start
 // with "chinese-practice-1-" are deleted. Other apps' caches are never touched.
-const VERSION = '846c5148f4';
+const VERSION = '01cc8c89e4';
 const PRECACHE = [
   './',
   'css/app.css',
+  'css/screens/basics.css',
   'css/screens/families.css',
   'css/screens/hanzi.css',
   'css/screens/lists.css',
@@ -19,6 +20,8 @@ const PRECACHE = [
   'css/screens/settings.css',
   'css/screens/tests.css',
   'css/screens/today.css',
+  'data/basics/lessons.json',
+  'data/basics/strokes.json',
   'data/common3500.txt',
   'data/font-chars.txt',
   'data/hsk/hsk1.txt',
@@ -120,6 +123,7 @@ const PRECACHE = [
   'icons/maskable-512.png',
   'index.html',
   'js/app.js',
+  'js/core/basics.js',
   'js/core/choose.js',
   'js/core/drill.js',
   'js/core/extract.js',
@@ -154,6 +158,9 @@ const PRECACHE = [
   'js/data/store.js',
   'js/data/strokes.js',
   'js/data/vocab.js',
+  'js/screens/basics-lesson.js',
+  'js/screens/basics-quiz.js',
+  'js/screens/basics.js',
   'js/screens/families.js',
   'js/screens/family.js',
   'js/screens/import.js',
@@ -178,6 +185,7 @@ const PRECACHE = [
   'js/screens/test.js',
   'js/screens/tests.js',
   'js/screens/today.js',
+  'js/ui/basics.js',
   'js/ui/clipboard.js',
   'js/ui/components.js',
   'js/ui/dom.js',

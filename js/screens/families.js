@@ -12,6 +12,8 @@ import { partsData, hasFamily } from '../data/parts.js';
 import { formData } from '../data/strokes.js';
 import { hskChildCount, keyGlyph, searchFamilies } from '../core/parts.js';
 import { debounce } from '../core/util.js';
+import * as store from '../data/store.js';
+import { cleanProgress } from '../core/basics.js';
 
 const TILE_GLYPH = 40;
 
@@ -55,6 +57,25 @@ export default async function create() {
     .filter((k) => data.chars.has(k) && !taken.has(k) && count(k) >= 2)
     .sort((a, b) => data.chars.get(a).count - data.chars.get(b).count || data.chars.get(a).pinyin.localeCompare(data.chars.get(b).pinyin));
   sections.push(section({ header: 'Characters', footer: 'Each is part of two or more HSK 1–6 characters. Fewest strokes first.', className: 'fm-section', plain: true, children: [grid(charKeys)] }));
+
+  /* ---------- Basics (入门): the way into the seven lessons ---------- */
+
+  const basicsSub = h('span', { class: 'bs-entry-sub' });
+  const showBasics = () => {
+    const done = cleanProgress(store.settings().basics).done.length;
+    basicsSub.textContent = done ? `${done} of 7 lessons passed` : 'Seven short lessons: strokes, stroke order, parts, radicals';
+  };
+  showBasics();
+  const offBasics = store.onChange((d) => {
+    if (d.store === 'all' || (d.store === 'settings' && d.key === 'basics')) showBasics();
+  });
+  const basicsEntry = h(
+    'button',
+    { type: 'button', class: 'bs-entry', onClick: () => push('basics') },
+    h('span', { class: 'bs-entry-glyph kai', lang: 'zh' }, '入门'),
+    h('span', { class: 'bs-entry-text' }, h('span', { class: 'bs-entry-kicker' }, 'Basics · rùmén'), h('span', { class: 'bs-entry-title' }, 'How Chinese characters work'), basicsSub),
+    icon('chevronRight', { size: 18 }),
+  );
 
   /* ---------- the search ---------- */
 
@@ -104,6 +125,7 @@ export default async function create() {
     const query = q.trim();
     results.hidden = !query;
     for (const s of sections) s.hidden = !!query;
+    basicsEntry.hidden = !!query;
     if (!query) return results.replaceChildren();
     const keys = searchFamilies(data, query, { hasFamily: (k) => hasFamily(data, k) && count(k) > 0 }).slice(0, 40);
     results.replaceChildren(
@@ -119,7 +141,7 @@ export default async function create() {
     subtitle: '字族 · how characters grow from their parts',
     tab: 'families',
     className: 'families-screen',
-    body: [searchEl, results, ...sections],
+    body: [basicsEntry, searchEl, results, ...sections],
   });
-  return { el: s.el, title: 'Families' };
+  return { el: s.el, title: 'Families', onDestroy: offBasics };
 }

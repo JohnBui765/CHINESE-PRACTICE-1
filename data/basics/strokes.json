@@ -1,0 +1,35 @@
+{
+  "about": "The stroke names of Basics (入门), written for this app on 2026-12-31. The five classes and their numbers (1 横 2 竖 3 撇 4 点 5 折) are those of mainland China's stroke-order standard (通用规范汉字笔顺规范, 2020); the names of the turning strokes follow GB13000.1字符集汉字折笔规范 (2001). The English and Vietnamese names were written by AI (Claude) and are not yet checked by a person. c = an example character, i = the stroke's place in it (0 = the first stroke), checked against this app's stroke data.",
+  "classes": [
+    { "n": 1, "zh": "横", "py": "héng", "en": "horizontal", "vi": "ngang" },
+    { "n": 2, "zh": "竖", "py": "shù", "en": "vertical", "vi": "sổ" },
+    { "n": 3, "zh": "撇", "py": "piě", "en": "left-falling", "vi": "phẩy" },
+    { "n": 4, "zh": "点", "py": "diǎn", "en": "dot", "vi": "chấm" },
+    { "n": 5, "zh": "折", "py": "zhé", "en": "turning", "vi": "gập" }
+  ],
+  "strokes": [
+    { "id": "heng", "cls": 1, "zh": "横", "py": "héng", "en": "horizontal", "vi": "ngang", "c": "十", "i": 0 },
+    { "id": "ti", "cls": 1, "zh": "提", "py": "tí", "en": "rising", "vi": "hất", "c": "我", "i": 3 },
+    { "id": "shu", "cls": 2, "zh": "竖", "py": "shù", "en": "vertical", "vi": "sổ", "c": "十", "i": 1 },
+    { "id": "pie", "cls": 3, "zh": "撇", "py": "piě", "en": "left-falling", "vi": "phẩy", "c": "人", "i": 0 },
+    { "id": "dian", "cls": 4, "zh": "点", "py": "diǎn", "en": "dot", "vi": "chấm", "c": "六", "i": 0 },
+    { "id": "na", "cls": 4, "zh": "捺", "py": "nà", "en": "right-falling", "vi": "mác", "c": "人", "i": 1 },
+    { "id": "hengzhe", "cls": 5, "zh": "横折", "py": "héngzhé", "en": "horizontal, then down", "vi": "ngang gập", "c": "口", "i": 1 },
+    { "id": "hengpie", "cls": 5, "zh": "横撇", "py": "héngpiě", "en": "horizontal, then left-falling", "vi": "ngang phẩy", "c": "又", "i": 0 },
+    { "id": "henggou", "cls": 5, "zh": "横钩", "py": "hénggōu", "en": "horizontal with a hook", "vi": "ngang móc", "c": "写", "i": 1 },
+    { "id": "hengzhegou", "cls": 5, "zh": "横折钩", "py": "héngzhégōu", "en": "horizontal, down, hook", "vi": "ngang gập móc", "c": "月", "i": 1 },
+    { "id": "hengzheti", "cls": 5, "zh": "横折提", "py": "héngzhétí", "en": "horizontal, down, rising", "vi": "ngang gập hất", "c": "说", "i": 1 },
+    { "id": "hengzhewangou", "cls": 5, "zh": "横折弯钩", "py": "héngzhéwāngōu", "en": "horizontal, down, curve, hook", "vi": "ngang gập cong móc", "c": "九", "i": 1 },
+    { "id": "shuzhe", "cls": 5, "zh": "竖折", "py": "shùzhé", "en": "vertical, then across", "vi": "sổ gập", "c": "山", "i": 1 },
+    { "id": "shuwan", "cls": 5, "zh": "竖弯", "py": "shùwān", "en": "vertical curving right", "vi": "sổ cong", "c": "四", "i": 3 },
+    { "id": "shugou", "cls": 5, "zh": "竖钩", "py": "shùgōu", "en": "vertical with a hook", "vi": "sổ móc", "c": "小", "i": 0 },
+    { "id": "shuti", "cls": 5, "zh": "竖提", "py": "shùtí", "en": "vertical, then rising", "vi": "sổ hất", "c": "以", "i": 0 },
+    { "id": "shuwangou", "cls": 5, "zh": "竖弯钩", "py": "shùwāngōu", "en": "vertical, curve, hook", "vi": "sổ cong móc", "c": "七", "i": 1 },
+    { "id": "shuzhezhegou", "cls": 5, "zh": "竖折折钩", "py": "shùzhézhégōu", "en": "vertical, across, down, hook", "vi": "sổ gập gập móc", "c": "马", "i": 1 },
+    { "id": "piezhe", "cls": 5, "zh": "撇折", "py": "piězhé", "en": "left-falling, then rising", "vi": "phẩy gập", "c": "么", "i": 1 },
+    { "id": "piedian", "cls": 5, "zh": "撇点", "py": "piědiǎn", "en": "left-falling, then dot", "vi": "phẩy chấm", "c": "女", "i": 0 },
+    { "id": "wangou", "cls": 5, "zh": "弯钩", "py": "wāngōu", "en": "curved hook", "vi": "móc cong", "c": "子", "i": 1 },
+    { "id": "xiegou", "cls": 5, "zh": "斜钩", "py": "xiégōu", "en": "slanting hook", "vi": "móc xiên", "c": "我", "i": 4 },
+    { "id": "wogou", "cls": 5, "zh": "卧钩", "py": "wògōu", "en": "lying hook", "vi": "móc nằm", "c": "心", "i": 1 }
+  ]
+}

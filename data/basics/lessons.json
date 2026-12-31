@@ -1,0 +1,493 @@
+{
+  "about": "Basics (入门): seven lessons on how Chinese characters work, written for this app on 2026-12-31 by AI (Claude) from general knowledge and China's national standards; not copied from any other course. The Vietnamese terms are not yet checked by a person. An example {c} shows a character written by the stroke player; hi = its strokes drawn orange (0 = the first stroke); parts = its first part black and the rest orange; radical = its radical black and the rest orange.",
+  "pass": 0.7,
+  "lessons": [
+    {
+      "id": "chars",
+      "title": "What a character is",
+      "zh": "汉字",
+      "py": "hànzì",
+      "vi": "chữ Hán",
+      "blurb": "Characters, words, simplified and traditional",
+      "sections": [
+        {
+          "title": "One character, one box, one syllable",
+          "zh": "字",
+          "py": "zì",
+          "vi": "chữ",
+          "text": [
+            "Chinese is written in characters. Every character fills the same square box, however many strokes it has, and is read as one syllable.",
+            "中国 is two characters, so it is two syllables: zhōng guó. Tap a box to see it written again."
+          ],
+          "ex": [{ "c": "中" }, { "c": "国" }]
+        },
+        {
+          "title": "Characters and words",
+          "zh": "字和词",
+          "py": "zì hé cí",
+          "vi": "chữ và từ",
+          "text": [
+            "A word (词) can be one character or several. 好 is a word on its own; friend, 朋友, takes two.",
+            "Most HSK 1 words have two characters, and one character turns up in many words: 中 is in 中国, 中文 and 中午. Learn a character once and you meet it again and again."
+          ],
+          "ex": [{ "c": "朋" }, { "c": "友" }, { "c": "好" }]
+        },
+        {
+          "title": "Simplified and traditional",
+          "zh": "简体字 · 繁体字",
+          "py": "jiǎntǐzì · fántǐzì",
+          "vi": "chữ giản thể · chữ phồn thể",
+          "text": [
+            "Mainland China and Singapore use simplified characters, which HSK and this app teach. Taiwan, Hong Kong and Macau keep the traditional forms.",
+            "Many characters are the same in both. Where they differ, the simplified form usually has fewer strokes; some are only slightly changed, others look quite different."
+          ],
+          "pairs": 8
+        },
+        {
+          "title": "How many are there?",
+          "text": [
+            "The national Table of General Standard Chinese Characters (通用规范汉字表, 2013) lists 8,105 characters. Its first level, 3,500 characters, covers almost everything you will read in a newspaper.",
+            "HSK 1 words use about 250 different characters, so the start is a small set that you will see every day."
+          ]
+        },
+        {
+          "title": "Characters and Vietnamese",
+          "zh": "汉越音",
+          "py": "Hàn-Yuè yīn",
+          "vi": "âm Hán Việt",
+          "text": [
+            "Vietnamese was written with chữ Hán, and with chữ Nôm built from them, until the early 20th century, and a large part of its vocabulary came from Chinese.",
+            "So many characters have a Sino-Vietnamese reading: 国 is quốc, 学 is học, 人 is nhân, 大 is đại. The sounds have moved apart over the centuries, but the meanings often help you remember a character."
+          ],
+          "ex": [{ "c": "国", "cap": "quốc" }, { "c": "学", "cap": "học" }, { "c": "人", "cap": "nhân" }, { "c": "大", "cap": "đại" }]
+        }
+      ],
+      "write": "中国人大",
+      "quiz": [["simpTrad", 6], ["fact", 4]],
+      "facts": [
+        { "q": "How many syllables is 朋友 read in?", "a": "Two", "o": ["One", "Three", "Four"], "why": "Two characters, two syllables: péng you." },
+        { "q": "Where are simplified characters the standard?", "a": "Mainland China and Singapore", "o": ["Taiwan and Hong Kong", "Hong Kong and Macau", "Taiwan only"], "why": "Taiwan, Hong Kong and Macau keep the traditional forms." },
+        { "q": "How many characters does the 2013 national table list?", "a": "8,105", "o": ["3,500", "2,500", "20,000"], "why": "Its first level has 3,500 of them." },
+        { "q": "What is 国 in Sino-Vietnamese?", "a": "quốc", "o": ["học", "nhân", "đại"], "why": "国 quốc, 学 học, 人 nhân, 大 đại." },
+        { "q": "What is 学 in Sino-Vietnamese?", "a": "học", "o": ["quốc", "đại", "nhân"], "why": "学 xué, Sino-Vietnamese học, to study." }
+      ]
+    },
+    {
+      "id": "strokes",
+      "title": "Strokes",
+      "zh": "笔画",
+      "py": "bǐhuà",
+      "vi": "nét",
+      "blurb": "The five kinds of stroke and their names",
+      "sections": [
+        {
+          "title": "What a stroke is",
+          "text": [
+            "A stroke is one movement of the pen, from the moment it touches the paper until it lifts.",
+            "十 has two strokes. 口 has three, not four: its top and right side are one stroke that turns the corner (orange)."
+          ],
+          "ex": [{ "c": "十" }, { "c": "口", "hi": [1] }]
+        },
+        {
+          "title": "Five kinds of stroke",
+          "zh": "五种笔画",
+          "py": "wǔ zhǒng bǐhuà",
+          "vi": "năm loại nét",
+          "text": [
+            "China's stroke-order standard puts every stroke into one of five classes and numbers them: 1 横, 2 竖, 3 撇, 4 点, 5 折.",
+            "With the numbers you can write a character's strokes as digits: 十 is 12 and 口 is 251. The rising stroke 提 counts as a 横, and the right-falling 捺 as a 点."
+          ],
+          "strokes": [1, 2, 3, 4]
+        },
+        {
+          "title": "Strokes that turn and hook",
+          "zh": "折 · 钩",
+          "py": "zhé · gōu",
+          "vi": "gập · móc",
+          "text": [
+            "Every stroke that changes direction is in class 5: turns (折), hooks (钩) and curves (弯).",
+            "Their names are their parts in order. 横折钩 is a horizontal (横) that turns down (折) and ends in a hook (钩). Read a long name slowly and you can picture the stroke."
+          ],
+          "strokes": [5]
+        },
+        {
+          "title": "Counting strokes",
+          "text": [
+            "Count a turning stroke once, however many corners it has. 马 has three strokes, though it looks like more: its long middle stroke turns twice and then hooks, without the pen lifting.",
+            "The stroke count matters: dictionaries list characters by it, and the standard numbers each stroke in its place."
+          ],
+          "ex": [{ "c": "马", "hi": [1] }, { "c": "九", "hi": [1] }]
+        }
+      ],
+      "write": "十口马九",
+      "quiz": [["nameStroke", 6], ["count", 4]]
+    },
+    {
+      "id": "order",
+      "title": "Stroke order",
+      "zh": "笔顺",
+      "py": "bǐshùn",
+      "vi": "thứ tự nét",
+      "blurb": "Seven rules and the cases to watch",
+      "sections": [
+        {
+          "title": "Why the order matters",
+          "text": [
+            "Every character has a set order of strokes. It keeps the shape balanced, makes fast writing flow, and it is the order that handwriting input and stroke-count dictionaries expect.",
+            "This app follows mainland China's stroke-order standard (2020). The rules below describe it; a few characters are exceptions, and the stroke player always shows the true order."
+          ]
+        },
+        {
+          "title": "Horizontal before vertical",
+          "zh": "先横后竖",
+          "py": "xiān héng hòu shù",
+          "vi": "ngang trước, sổ sau",
+          "text": ["When a horizontal and a vertical stroke cross, the horizontal one (orange) is usually first."],
+          "ex": [{ "c": "十", "hi": [0] }, { "c": "大", "hi": [0] }]
+        },
+        {
+          "title": "Left-falling before right-falling",
+          "zh": "先撇后捺",
+          "py": "xiān piě hòu nà",
+          "vi": "phẩy trước, mác sau",
+          "text": ["When 撇 and 捺 meet or spread apart, the left-falling stroke (orange) comes first."],
+          "ex": [{ "c": "人", "hi": [0] }, { "c": "八", "hi": [0] }]
+        },
+        {
+          "title": "Top before bottom",
+          "zh": "从上到下",
+          "py": "cóng shàng dào xià",
+          "vi": "trên trước, dưới sau",
+          "text": ["Write from the top of the box down: 三 line by line, and 男 its field 田 before its 力."],
+          "ex": [{ "c": "三", "hi": [0] }, { "c": "男", "parts": true }]
+        },
+        {
+          "title": "Left before right",
+          "zh": "从左到右",
+          "py": "cóng zuǒ dào yòu",
+          "vi": "trái trước, phải sau",
+          "text": ["Write the left side first: in 明, the whole 日 (black) before the 月 (orange)."],
+          "ex": [{ "c": "明", "parts": true }, { "c": "你", "parts": true }]
+        },
+        {
+          "title": "Outside before inside",
+          "zh": "从外到内",
+          "py": "cóng wài dào nèi",
+          "vi": "ngoài trước, trong sau",
+          "text": ["A frame that is open at the bottom comes before what it holds: the frame of 问 is written first (black), then the 口 inside it."],
+          "ex": [{ "c": "问", "parts": true }, { "c": "月", "hi": [2, 3] }]
+        },
+        {
+          "title": "Inside before closing",
+          "zh": "先里头后封口",
+          "py": "xiān lǐtou hòu fēngkǒu",
+          "vi": "vào trong trước, đóng lại sau",
+          "text": ["A box closed on all four sides is written in three steps: the left side and the top-right turn, then everything inside, and the bottom line (orange) last, like closing a door behind you."],
+          "ex": [{ "c": "日", "hi": [3] }, { "c": "回", "hi": [5] }, { "c": "国", "hi": [7] }]
+        },
+        {
+          "title": "Middle before the two sides",
+          "zh": "先中间后两边",
+          "py": "xiān zhōngjiān hòu liǎngbiān",
+          "vi": "giữa trước, hai bên sau",
+          "text": ["When a character has a strong middle stroke with small parts on each side, the middle (orange) is first."],
+          "ex": [{ "c": "小", "hi": [0] }, { "c": "水", "hi": [0] }]
+        },
+        {
+          "title": "Cases to watch",
+          "text": [
+            "The walking side 辶 is written last, after the part it carries: 这 and 边.",
+            "A dot at the top right is often the very last stroke: 我, 书, 找.",
+            "A frame open on the right, like the 匚 of 医, starts with its top line, then the inside, and its bottom-left corner last."
+          ],
+          "ex": [{ "c": "这", "hi": [4, 5, 6] }, { "c": "我", "hi": [6] }, { "c": "书", "hi": [3] }, { "c": "医", "hi": [6] }]
+        }
+      ],
+      "write": "国这我小",
+      "quiz": [["next", 10]]
+    },
+    {
+      "id": "structure",
+      "title": "How a character is put together",
+      "zh": "结构",
+      "py": "jiégòu",
+      "vi": "cấu trúc",
+      "blurb": "Single parts and the layouts of compound characters",
+      "sections": [
+        {
+          "title": "Parts",
+          "zh": "部件",
+          "py": "bùjiàn",
+          "vi": "bộ kiện",
+          "text": [
+            "Most characters are built from smaller parts. A character that cannot be split is a single-part character (独体字); one built from two or more parts is a compound character (合体字).",
+            "Single-part characters are few but common, and many of them reappear as parts of others: 人 大 中."
+          ],
+          "layout": "ONE",
+          "ex": [{ "c": "人" }, { "c": "大" }, { "c": "中" }]
+        },
+        {
+          "title": "Left and right",
+          "zh": "左右结构",
+          "py": "zuǒyòu jiégòu",
+          "vi": "cấu trúc trái – phải",
+          "text": ["The most common layout. The left part is often narrow and shows the meaning; the right part is wider."],
+          "layout": "LR",
+          "ex": [{ "c": "好", "parts": true }, { "c": "你", "parts": true }, { "c": "明", "parts": true }]
+        },
+        {
+          "title": "Left, middle and right",
+          "zh": "左中右结构",
+          "py": "zuǒ zhōng yòu jiégòu",
+          "vi": "cấu trúc trái – giữa – phải",
+          "text": ["Three narrow parts side by side. Each has to give up some width, so the strokes are packed close."],
+          "layout": "LMR",
+          "ex": [{ "c": "谢", "hi": [2, 3, 4, 5, 6, 7, 8] }, { "c": "班", "hi": [4, 5] }]
+        },
+        {
+          "title": "Top and bottom",
+          "zh": "上下结构",
+          "py": "shàngxià jiégòu",
+          "vi": "cấu trúc trên – dưới",
+          "text": ["One part sits on the other. The top part is usually flatter so that the bottom has room."],
+          "layout": "TB",
+          "ex": [{ "c": "字", "parts": true }, { "c": "男", "parts": true }, { "c": "早", "parts": true }]
+        },
+        {
+          "title": "Top, middle and bottom",
+          "zh": "上中下结构",
+          "py": "shàng zhōng xià jiégòu",
+          "vi": "cấu trúc trên – giữa – dưới",
+          "text": ["Three layers, each one flat. 意 is 立 over 日 over 心."],
+          "layout": "TMB",
+          "ex": [{ "c": "意", "hi": [5, 6, 7, 8] }]
+        },
+        {
+          "title": "Half enclosed",
+          "zh": "半包围结构",
+          "py": "bàn bāowéi jiégòu",
+          "vi": "cấu trúc nửa bao quanh",
+          "text": [
+            "One part wraps another on two or three sides. The frame can open towards the bottom right (店, 床, 病), the top right (这, 边, 起), the bottom (问, 间), the right (医) or the bottom left (可).",
+            "The opening decides the order: a frame from the top is written first, the walking side 辶 from below is written last."
+          ],
+          "layout": "TL",
+          "ex": [{ "c": "店", "parts": true }, { "c": "这", "parts": true }, { "c": "问", "parts": true }, { "c": "医", "parts": true }]
+        },
+        {
+          "title": "Fully enclosed",
+          "zh": "全包围结构",
+          "py": "quán bāowéi jiégòu",
+          "vi": "cấu trúc bao quanh hoàn toàn",
+          "text": ["A frame closes all round the inside. Remember the rule: close the door last."],
+          "layout": "FULL",
+          "ex": [{ "c": "国", "parts": true }, { "c": "回", "parts": true }, { "c": "四", "parts": true }]
+        },
+        {
+          "title": "Three of a kind",
+          "zh": "品字形结构",
+          "py": "pǐnzìxíng jiégòu",
+          "vi": "cấu trúc hình chữ phẩm",
+          "text": ["The same part three times, one on top and two below, as in 品. 森 (forest) is three trees."],
+          "layout": "TRI",
+          "ex": [{ "c": "品" }, { "c": "森" }]
+        }
+      ],
+      "write": "好字国这",
+      "quiz": [["build", 10]]
+    },
+    {
+      "id": "making",
+      "title": "How characters were made",
+      "zh": "造字法",
+      "py": "zàozìfǎ",
+      "vi": "cách tạo chữ",
+      "blurb": "Pictures, signs, combined meanings and sound parts",
+      "sections": [
+        {
+          "title": "The six ways",
+          "zh": "六书",
+          "py": "liùshū",
+          "vi": "lục thư",
+          "text": [
+            "Scholars have sorted characters by how they were made for about two thousand years. The scheme of six ways, 六书, is explained in the dictionary 说文解字 of about 100 CE.",
+            "Four of the six ways make new characters; the other two describe how existing characters were borrowed and used. The four are below."
+          ]
+        },
+        {
+          "title": "Pictures",
+          "zh": "象形",
+          "py": "xiàngxíng",
+          "vi": "tượng hình",
+          "text": ["A simplified drawing of the thing itself. Over three thousand years the drawings became strokes, but some still look like what they mean: a person walking, a mouth, the sun, a mountain with three peaks."],
+          "ex": [{ "c": "人" }, { "c": "口" }, { "c": "日" }, { "c": "山" }]
+        },
+        {
+          "title": "Signs",
+          "zh": "指事",
+          "py": "zhǐshì",
+          "vi": "chỉ sự",
+          "text": ["A sign for an idea that is hard to draw. A short line above or below a long one gives 上 (up) and 下 (down). A mark at the bottom of 木 (tree, orange) points to its root: 本, root or origin."],
+          "ex": [{ "c": "上" }, { "c": "下" }, { "c": "本", "hi": [4] }]
+        },
+        {
+          "title": "Combined meanings",
+          "zh": "会意",
+          "py": "huìyì",
+          "vi": "hội ý",
+          "text": ["Two meanings put together make a third. A person (亻) leaning on a tree (木) is 休, to rest. The sun (日) and the moon (月) are 明, bright. A field (田) and strength (力) are 男, man."],
+          "ex": [{ "c": "休", "parts": true }, { "c": "明", "parts": true }, { "c": "男", "parts": true }]
+        },
+        {
+          "title": "Meaning and sound",
+          "zh": "形声",
+          "py": "xíngshēng",
+          "vi": "hình thanh",
+          "text": [
+            "One part hints at the meaning and the other (orange) at the sound. In 妈 (mā, mother), 女 says woman and 马 (mǎ) gives the sound; 吗 (ma) has the same sound part with 口 for a spoken word.",
+            "The sound part rarely gives the exact sound: often only the rhyme survives, or the tone changes, because the language has changed since the characters were made."
+          ],
+          "ex": [{ "c": "妈", "parts": true }, { "c": "吗", "parts": true }, { "c": "饭", "parts": true }, { "c": "请", "parts": true }]
+        },
+        {
+          "title": "How common each kind is",
+          "stat": true,
+          "text": ["Meaning-and-sound characters are the large majority of all characters, but the first ones a learner meets are older and simpler. In this app's parts data:"]
+        },
+        {
+          "title": "Find them in Families",
+          "text": ["On the Families tab, a character whose pinyin is blue gets its sound from its parent and keeps the rhyme: 青 → 请, 情, 晴."],
+          "link": "families"
+        }
+      ],
+      "write": "休明妈请",
+      "quiz": [["kind", 5], ["sound", 5]],
+      "kinds": {
+        "pictures": "人口日月山水火女",
+        "signs": "上下一二三本",
+        "combined": "休明男好从",
+        "sound": "妈吗饭请们问"
+      }
+    },
+    {
+      "id": "radicals",
+      "title": "Radicals and side parts",
+      "zh": "部首",
+      "py": "bùshǒu",
+      "vi": "bộ thủ",
+      "blurb": "How dictionaries file characters",
+      "sections": [
+        {
+          "title": "The radical",
+          "zh": "部首",
+          "py": "bùshǒu",
+          "vi": "bộ thủ",
+          "text": [
+            "A dictionary files every character under one of its parts, its radical. The current national list, the 汉字部首表 (2009), has 201 radicals.",
+            "The radical often names a family of meanings: 汉, 没 and 洗 all have the water radical 氵. In this app the radical is drawn black and the rest orange."
+          ],
+          "ex": [{ "c": "汉", "radical": true }, { "c": "没", "radical": true }, { "c": "洗", "radical": true }]
+        },
+        {
+          "title": "Side forms",
+          "zh": "偏旁",
+          "py": "piānpáng",
+          "vi": "thiên bàng",
+          "text": ["Many radicals change shape at the side of a character, so the other part has room: 人 becomes 亻, 言 becomes 讠, 手 becomes 扌, 水 becomes 氵, 心 becomes 忄."],
+          "ex": [{ "c": "你", "radical": true }, { "c": "说", "radical": true }, { "c": "打", "radical": true }]
+        },
+        {
+          "title": "The side parts you meet most",
+          "radicals": 12,
+          "text": ["These side parts start the most HSK 1–6 characters. Tap one to open its family."]
+        },
+        {
+          "title": "A radical is a filing rule",
+          "text": ["The radical is not always the meaning part. 问 (to ask) is filed under 门 (door), but here 门 gives the sound (mén → wèn) and 口 the meaning. When the stroke player draws a radical black, it shows the filing, not the meaning."],
+          "ex": [{ "c": "问", "radical": true }, { "c": "们", "radical": true }]
+        }
+      ],
+      "write": "汉你说打",
+      "quiz": [["radical", 10]]
+    },
+    {
+      "id": "history",
+      "title": "Where the script came from",
+      "zh": "汉字的历史",
+      "py": "hànzì de lìshǐ",
+      "vi": "lịch sử chữ Hán",
+      "blurb": "From oracle bones to the 2013 table",
+      "sections": [
+        {
+          "title": "A legend",
+          "zh": "仓颉",
+          "py": "Cāng Jié",
+          "vi": "Thương Hiệt",
+          "text": ["A story says that Cangjie, a historian of the Yellow Emperor, invented writing after studying the tracks of birds and animals. It is a legend: writing grew over many centuries and many hands."]
+        },
+        {
+          "title": "Oracle bone script",
+          "zh": "甲骨文",
+          "py": "jiǎgǔwén",
+          "vi": "giáp cốt văn",
+          "text": ["The oldest large body of Chinese writing was carved on turtle shells and ox bones that the kings of the late Shang dynasty used to ask their ancestors questions, about 1250 to 1050 BCE. Scholars recognised them as writing only in 1899."]
+        },
+        {
+          "title": "Bronze script",
+          "zh": "金文",
+          "py": "jīnwén",
+          "vi": "kim văn",
+          "text": ["Inscriptions cast into bronze vessels in the Shang and Zhou dynasties. The lines are fuller and rounder than on bone, and the forms vary from place to place."]
+        },
+        {
+          "title": "Small seal script",
+          "zh": "小篆",
+          "py": "xiǎozhuàn",
+          "vi": "tiểu triện",
+          "text": ["When the state of Qin united China in 221 BCE, it set one standard script for the whole empire. Its even, curving lines are still carved on name seals today."]
+        },
+        {
+          "title": "Clerical script",
+          "zh": "隶书",
+          "py": "lìshū",
+          "vi": "lệ thư",
+          "text": ["Clerks needed something quicker to write with a brush. Clerical script, used widely in the Han dynasty, turned the curves into straight lines and angles. From here on the characters look much like today's."]
+        },
+        {
+          "title": "Regular, running and cursive script",
+          "zh": "楷书 · 行书 · 草书",
+          "py": "kǎishū · xíngshū · cǎoshū",
+          "vi": "khải thư · hành thư · thảo thư",
+          "text": ["Regular script grew out of clerical script at the end of the Han and was settled by the Tang dynasty (618–907). It is the script of print and of this app's handwriting font, 楷体. Running and cursive script join the strokes for speed."]
+        },
+        {
+          "title": "Simplified characters",
+          "zh": "简化字",
+          "py": "jiǎnhuàzì",
+          "vi": "chữ giản hoá",
+          "text": ["The People's Republic published its first scheme of simplified characters in 1956 and a general list in 1964 (revised in 1986). The 2013 Table of General Standard Chinese Characters is the reference today."]
+        }
+      ],
+      "write": "人日山月",
+      "quiz": [["fact", 10]],
+      "facts": [
+        { "q": "Which is the oldest of these scripts?", "a": "甲骨文 oracle bone script", "o": ["金文 bronze script", "小篆 small seal script", "楷书 regular script"], "why": "Oracle bones date from the late Shang dynasty, about 1250–1050 BCE." },
+        { "q": "Which dynasty carved the oracle bones?", "a": "Shang", "o": ["Zhou", "Qin", "Han"], "why": "The kings of the late Shang dynasty." },
+        { "q": "Which state set one script for the whole empire?", "a": "Qin", "o": ["Shang", "Tang", "Song"], "why": "Qin united China in 221 BCE and standardised small seal script." },
+        { "q": "When did Qin unite China?", "a": "221 BCE", "o": ["1250 BCE", "618 CE", "1956"], "why": "221 BCE, the start of the Qin empire." },
+        { "q": "Which script turned the curves into straight lines?", "a": "隶书 clerical script", "o": ["草书 cursive script", "甲骨文 oracle bone script", "金文 bronze script"], "why": "Clerical script, used widely in the Han dynasty." },
+        { "q": "Which script is used in print today?", "a": "楷书 regular script", "o": ["隶书 clerical script", "小篆 small seal script", "草书 cursive script"], "why": "Regular script, settled by the Tang dynasty." },
+        { "q": "When were the oracle bones recognised as writing?", "a": "1899", "o": ["1956", "1911", "221 BCE"], "why": "Scholars recognised the carvings as writing in 1899." },
+        { "q": "Who was Cangjie?", "a": "A figure of legend", "o": ["A Tang emperor", "The author of 说文解字", "A Qin minister"], "why": "The story of Cangjie inventing writing is a legend." },
+        { "q": "When was the first scheme of simplified characters published?", "a": "1956", "o": ["1911", "1986", "2013"], "why": "1956, followed by a general list in 1964." },
+        { "q": "What is 楷书 in Vietnamese?", "a": "khải thư", "o": ["lệ thư", "tiểu triện", "thảo thư"], "why": "楷书 kǎishū, khải thư: regular script." }
+      ]
+    }
+  ],
+  "pairs": [
+    ["国", "國"], ["学", "學"], ["书", "書"], ["们", "們"], ["东", "東"], ["车", "車"], ["见", "見"], ["对", "對"],
+    ["话", "話"], ["说", "說"], ["门", "門"], ["马", "馬"], ["会", "會"], ["时", "時"], ["开", "開"], ["电", "電"],
+    ["买", "買"], ["卖", "賣"], ["钱", "錢"], ["饭", "飯"], ["爱", "愛"], ["气", "氣"], ["认", "認"], ["识", "識"],
+    ["语", "語"], ["读", "讀"], ["写", "寫"], ["谢", "謝"], ["视", "視"], ["鸡", "雞"]
+  ]
+}
