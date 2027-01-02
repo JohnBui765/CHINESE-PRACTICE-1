@@ -12,6 +12,7 @@ import { speedControl } from '../../ui/speed.js';
 import { showWord } from '../../ui/word.js';
 import { pinyinLabel } from '../../core/lists.js';
 import { pinyinNode } from './recall.js';
+import { pictureEl } from '../../ui/picture.js';
 
 const MAX_HINTS = 3;
 // The card slides out for about this long after the next one is shown; its writers go back to
@@ -55,7 +56,7 @@ export function render(card, ctx) {
   const el = h(
     'div',
     { class: 'wr' },
-    h('div', { class: 'wr-prompt' }, h('div', { class: 'rc-front-label' }, 'Write the characters'), pinyinNode(item, 'rc-pinyin'), item.meaning ? h('div', { class: 'rc-meaning' }, item.meaning) : null),
+    card.type === 'picWrite' ? picturePrompt() : h('div', { class: 'wr-prompt' }, h('div', { class: 'rc-front-label' }, 'Write the characters'), pinyinNode(item, 'rc-pinyin'), item.meaning ? h('div', { class: 'rc-meaning' }, item.meaning) : null),
     h('div', { class: 'wr-boxes' }, boxes.map((b) => b.el)),
     status,
     h('div', { class: 'wr-controls' }, outlineBtn, learnBtn),
@@ -63,6 +64,14 @@ export function render(card, ctx) {
     h('div', { class: 'wr-speed' }, speedControl({ label: 'Hints and answer' })),
     answer,
   );
+
+  // Write it from the picture: the picture is the question; the pinyin and Vietnamese are a
+  // reminder behind a tap (no hint is counted: they only say which word the picture is).
+  function picturePrompt() {
+    const cue = h('div', { class: 'wr-cue', hidden: true }, pinyinNode(item, 'rc-pinyin'), item.meaning ? h('div', { class: 'rc-meaning', lang: 'vi' }, item.meaning) : null);
+    const cueBtn = button({ label: 'Show pinyin', icon: 'eye', variant: 'plain', size: 'small', onTap: () => { cue.hidden = false; cueBtn.hidden = true; } });
+    return h('div', { class: 'wr-prompt wr-pic' }, h('div', { class: 'rc-front-label' }, 'Write it from the picture'), pictureEl(item, { size: 'card', className: 'pc-pop' }), cue, cueBtn);
+  }
 
   const total = () => datas[index]?.strokes.length || 0;
 

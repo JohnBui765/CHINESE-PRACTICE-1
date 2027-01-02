@@ -9,6 +9,8 @@ import { chineseChars } from '../../core/extract.js';
 import { clozeCard, listSentences, gapOnCard } from '../../core/gaps.js';
 import { canMatch, makeBoards, retryBoard } from '../../core/match.js';
 import * as store from '../../data/store.js';
+import { hasPicture } from '../../data/packs.js';
+import { pictureOptions } from '../../core/packs.js';
 
 // In the order of the list page, easiest first.
 export const MODES = {
@@ -19,6 +21,12 @@ export const MODES = {
   cloze: { key: 'cloze', label: 'Fill the gap', short: 'Pick the missing word', icon: 'blank', color: 'var(--green)' },
   pinyin: { key: 'pinyin', label: 'Type the pinyin', short: 'Letters, then tap the tone', icon: 'keyboard', color: 'var(--blue)' },
   write: { key: 'write', label: 'Write the characters', short: 'Draw every stroke in order', icon: 'pencil', color: 'var(--teal)' },
+  // Picture practice (picture packs): Chinese, pinyin and Vietnamese only, never English.
+  picCards: { key: 'picCards', label: 'Picture cards', short: 'See the picture, recall the word', icon: 'cards', color: 'var(--orange)', picture: true },
+  listen: { key: 'listen', label: 'Hear it, tap the picture', short: 'Four pictures, one word', icon: 'headphones', color: 'var(--blue)', picture: true },
+  picChoose: { key: 'picChoose', label: 'Picture → characters', short: 'Pick the word for the picture', icon: 'target', color: 'var(--pink)', picture: true },
+  picMatch: { key: 'picMatch', label: 'Match pictures and words', short: 'Up to 6 pictures at a time', icon: 'link', color: 'var(--brown)', picture: true },
+  picWrite: { key: 'picWrite', label: 'Write it from the picture', short: 'Draw every stroke in order', icon: 'pencil', color: 'var(--teal)', picture: true },
   review: { key: 'review', label: 'Review', short: 'Words due today', icon: 'flame', color: 'var(--orange)' },
 };
 
@@ -61,7 +69,9 @@ export const hasSideB = (entry) => !!(String(entry?.pinyin || '').trim() || Stri
 export function buildCards(list, mode, { itemIds = null, scope = 'words', rng = Math.random, strokeChars = null } = {}) {
   const wanted = (e) => !itemIds || itemIds.includes(e.id);
   let cards;
-  if (mode === 'write') {
+  if (MODES[mode]?.picture) {
+    cards = pictureCards(list, mode, { wanted, scope, rng, strokeChars });
+  } else if (mode === 'write') {
     cards = [];
     for (const e of practiceEntries(list, scope)) {
       if (!wanted(e)) continue;
@@ -103,6 +113,38 @@ export function buildCards(list, mode, { itemIds = null, scope = 'words', rng = 
       .map((e) => ({ listId: list.id, type: 'recall', itemId: e.id, dir }));
   }
   return shuffle(cards, rng);
+}
+
+// Picture practice: only the entries with a picture (their own pack's, or another pack's picture
+// of the same word; data/packs.js). "Hear it" and the picture quizzes need at least one other
+// word to choose from.
+export const PIC_BOARD_MAX = 6;
+function pictureCards(list, mode, { wanted, scope, rng, strokeChars }) {
+  const all = list.entries || [];
+  const pictured = all.filter((e) => (Number(e.depth) || 0) === 0 && hasPicture(e));
+  const chosen = practiceEntries(list, scope).filter((e) => wanted(e) && (Number(e.depth) || 0) === 0 && hasPicture(e));
+  const card = (e, extra) => ({ listId: list.id, type: mode, itemId: e.id, ...extra });
+  if (mode === 'picCards') return chosen.map((e) => card(e, { dir: rng() < 0.5 ? 'word' : 'picture' }));
+  if (mode === 'listen') {
+    return chosen.map((e) => ({ e, options: pictureOptions(pictured, e, { rng }) })).filter((x) => x.options).map((x) => card(x.e, { options: x.options }));
+  }
+  if (mode === 'picChoose') {
+    const words = all.filter((x) => (Number(x.depth) || 0) === 0);
+    return chosen.map((e) => ({ e, options: chooseOptions(all, e, { rng, pool: words }) })).filter((x) => x.options && x.options.length >= 2).map((x) => card(x.e, { options: x.options }));
+  }
+  if (mode === 'picMatch') {
+    const spare = pictured.filter((e) => !chosen.includes(e));
+    return makeBoards(chosen, { rng, spare: spare.length && chosen.length < pictured.length ? spare : [], lesson: all, max: PIC_BOARD_MAX }).map((ids) => ({ listId: list.id, type: 'picMatch', itemIds: ids }));
+  }
+  if (mode === 'picWrite') {
+    const out = [];
+    for (const e of chosen) {
+      const chars = writableChars(e.word, strokeChars);
+      if (chars) out.push(card(e, { chars }));
+    }
+    return out;
+  }
+  return [];
 }
 
 // A review asks each card in a random direction, so a word is practised both ways over time.
@@ -179,7 +221,7 @@ export function currentCard(session) {
 export function answer(session, result) {
   const card = currentCard(session);
   if (!card) return session;
-  if (card.type === 'match') return answerBoard(session, card, result);
+  if (card.type === 'match' || card.type === 'picMatch') return answerBoard(session, card, result);
   const key = cardKey(card);
   const outcome = result.correct ? (result.hinted ? 'hinted' : 'right') : 'wrong';
   if (!session.outcomes[key]) {
@@ -208,9 +250,9 @@ export function answer(session, result) {
 function answerBoard(session, card, result) {
   const items = Array.isArray(result.items) ? result.items : [];
   for (const { itemId, correct } of items) {
-    const key = `match:${itemId}`;
+    const key = `${card.type}:${itemId}`;
     if (session.outcomes[key]) continue;
-    session.outcomes[key] = { itemId, listId: card.listId, type: 'match', first: correct ? 'right' : 'wrong', score: correct ? 1 : 0 };
+    session.outcomes[key] = { itemId, listId: card.listId, type: card.type, first: correct ? 'right' : 'wrong', score: correct ? 1 : 0 };
   }
   const missed = items.filter((x) => !x.correct).map((x) => x.itemId);
   if (missed.length && card.retry < MAX_RETRIES) {
@@ -333,7 +375,7 @@ export function clearSnapshot(id) {
 export function cardResolves(card, lists) {
   const entries = lists.get(card.listId)?.entries;
   if (!entries) return false;
-  if (card.type === 'match') return (card.itemIds || []).filter((id) => entries.some((e) => e.id === id)).length >= 2;
+  if (card.type === 'match' || card.type === 'picMatch') return (card.itemIds || []).filter((id) => entries.some((e) => e.id === id)).length >= 2;
   if (!entries.some((e) => e.id === card.itemId)) return false;
   return card.type === 'cloze' ? !!gapOnCard(entries, card) : true;
 }

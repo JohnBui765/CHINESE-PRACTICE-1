@@ -46,6 +46,11 @@ for (const f of (await readdir(join(root, 'data', 'hsk'))).filter((n) => /^hsk\d
     for (const ch of line.split('|')[0]) if (/\p{Script=Han}/u.test(ch)) wanted.add(ch);
   }
 }
+// Plus data/extra-stroke-chars.txt: characters the owner's picture packs need (浣 鼬).
+for (const line of (await readFile(join(root, 'data', 'extra-stroke-chars.txt'), 'utf8')).split(/\r?\n/)) {
+  if (line.startsWith('#')) continue;
+  for (const ch of line) if (/\p{Script=Han}/u.test(ch)) wanted.add(ch);
+}
 // The side forms that are not among the 3,500 characters (阝L / 阝R are both 阝).
 const forms = new Set(
   (await readFile(join(root, 'data', 'parts', 'radicals.txt'), 'utf8'))

@@ -2,7 +2,7 @@
 // browsers/modes where IndexedDB is unavailable (data then lasts one session).
 
 const DB_NAME = 'chinese-practice-1';
-const VERSION = 3; // 2: the passages store (the Passages tab); 3: tests and testRuns (the Tests screen)
+const VERSION = 4; // 2: the passages store (the Passages tab); 3: tests and testRuns (the Tests screen); 4: picture packs
 
 export const STORES = {
   lists: { keyPath: 'id' },
@@ -12,6 +12,8 @@ export const STORES = {
   passages: { keyPath: 'id' },
   tests: { keyPath: 'id' },
   testRuns: { keyPath: 'id', indexes: [['testId', 'testId']] },
+  packs: { keyPath: 'id' }, // a picture pack's pack.json, checked (core/packs.js), without the pictures
+  pictures: { keyPath: 'key', indexes: [['packId', 'packId']] }, // { key: 'packId/itemId', packId, blob }
 };
 
 let dbPromise = null;

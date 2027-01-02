@@ -12,6 +12,7 @@ import { isPair } from '../../core/match.js';
 import { shuffle } from '../../core/util.js';
 import { MAX_RETRIES } from './session.js';
 import { sayButton } from './recall.js';
+import { pictureEl } from '../../ui/picture.js';
 
 const SHAKE_MS = 400;
 const SORT_AFTER_MS = 350; // the last green pair shows for a moment before the board is sorted
@@ -30,6 +31,8 @@ export function render(card, ctx) {
   const rng = ctx.rng || Math.random;
   const settings = ctx.settings || {};
   const say = (entry) => chineseChars(entry.word || '') || entry.word;
+  // Match pictures and words (picture packs): the pictures take the place of the meanings.
+  const pictures = card.type === 'picMatch';
 
   // The meanings in a random order, never the very order of the words.
   let meanings = shuffle(items, rng);
@@ -49,12 +52,12 @@ export function render(card, ctx) {
       'button',
       {
         type: 'button',
-        class: ['mt-cell', zh ? 'mt-zh' : 'mt-en'],
+        class: ['mt-cell', zh ? 'mt-zh' : 'mt-en', !zh && pictures && 'mt-pic'],
         dataset: { id: entry.id },
         'aria-pressed': 'false',
         onClick: () => tap(side, entry, el),
       },
-      zh ? h('span', { class: ['mt-word', 'kai', zhSize(entry.word)], lang: 'zh' }, entry.word) : entry.meaning,
+      zh ? h('span', { class: ['mt-word', 'kai', zhSize(entry.word)], lang: 'zh' }, entry.word) : pictures ? pictureEl(entry, { size: 'thumb' }) : entry.meaning,
     );
     return el;
   }
@@ -62,8 +65,8 @@ export function render(card, ctx) {
   const zhCells = items.map((e) => cell('zh', e));
   const enCells = new Map(meanings.map((e) => [e.id, cell('en', e)]));
   const boardEl = h('div', { class: 'mt-board' }, items.map((e, i) => [zhCells[i], enCells.get(meanings[i].id)]));
-  const help = h('div', { class: 'mt-help' }, 'Tap a word, then its meaning');
-  const el = h('div', { class: 'mt' }, h('div', { class: 'rc-front-label' }, 'Match the meanings'), help, boardEl);
+  const help = h('div', { class: 'mt-help' }, pictures ? 'Tap a word, then its picture' : 'Tap a word, then its meaning');
+  const el = h('div', { class: ['mt', pictures && 'mt-pictures'] }, h('div', { class: 'rc-front-label' }, pictures ? 'Match pictures and words' : 'Match the meanings'), help, boardEl);
 
   function select(side, entry, cellEl) {
     if (selected) {

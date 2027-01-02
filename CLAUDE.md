@@ -718,6 +718,62 @@ page only what is general knowledge; never copy its wording, examples, order, pi
   HSK 1-3, ancient-script pictures. Not verified: anything in a real browser or on the iPhone
   (a jsdom run in the build session opened every lesson and finished every quiz without errors).
 
+## Picture packs (图片: pictures from Picture for Learning)
+
+Asked for on 2027-01-02 (assessment and picks in the project folder, `picture-packs-cp1/`). The
+owner's picks: packs are lists on the Lists tab; no AI prompt for Vietnamese (a pack without it
+shows Chinese and pinyin); Sticker look by default; backups leave the pictures out; all five
+exercises; the picture UI must look good.
+
+- **Format:** Picture for Learning's pack, format 1 (`PACK-FORMAT.md` in that repo): a .zip with
+  `pack.json` (`format`, `id`, `title`, `made`, `look`, `items: [{ id, en, zh, pinyin, vi?, file,
+  width, height, master? }]`), `images/<id>.webp` (`.png` when Safari made it) and optional
+  `masters/` PNGs, which are not read. A higher `format` is refused with a message.
+- **Reading:** `js/core/zip.js` (pure, no library): the zip's central directory, stored files as
+  they are, deflated ones through the browser's `DecompressionStream('deflate-raw')`; no zip64,
+  at most 2,000 files and 60 MB. `js/core/packs.js` (pure): `readPack` checks pack.json and says
+  which items were left out (no Chinese, the same word twice, a missing picture); `packEntries`
+  (word = `zh`, pinyin, meaning = `vi`, `pack`, `picture`); `keepPackFields` (Edit list keeps
+  the pictures); `pictureOptions` (up to 4 pictured words, confusable first).
+- **Storing:** IndexedDB version 4: `packs` (the checked pack.json, `listId`, `bytes`,
+  `importedAt`) and `pictures` (`{ key: 'packId/itemId', packId, type, data: ArrayBuffer }`).
+  The pack becomes a list with `fromPack`; importing the same pack again replaces the pictures and
+  keeps the list and its progress (`withIds`). Deleting the list deletes its pictures. Backups
+  keep the list and progress, not the pictures: the list page says to import the zip again.
+  `js/data/packs.js`: `readPackFile`, `savePackFile`, the picture index (`pictureOf(entry)`: the
+  entry's own picture, else any pack's picture of the same word, depth 0 only; so 熊猫 in Bài 12
+  shows the panda too), object URLs made once and revoked when a pack changes.
+- **English is stored, never shown:** not on the cards, the list, the import screen or the word
+  page of a pack word (the HSK sentences' English is hidden there: `entry.pack`).
+- **The look** (`js/ui/picture.js`, `css/screens/pictures.css`): the picture on the app's own
+  card, never stretched (`object-fit: contain`). Setting `pictureLook` (Settings → Picture packs):
+  `sticker` = the cut-out with a soft `drop-shadow` that follows its shape (deeper in dark mode)
+  and a faint warm glow behind it; `plain` = on a flat panel, no shadow. The white edge is in the
+  pixels; a pack exported with border "none" is a plain cut-out. Sizes: icon, thumb, tile, card,
+  hero. A sticker comes in with a small lift (`pic-pop`; none with reduced motion).
+- **Screens:** Lists tab + → "Import picture pack (.zip)" → `pack-import` (modal: choose the zip,
+  preview grid with Chinese and pinyin, notes: no Vietnamese, words without stroke data, a pack
+  imported before, items left out; Add). The list page shows **Picture practice** (the five
+  modes) and **Pictures · n** (a grid of stickers; a tap opens the word page); the other modes
+  follow as "More ways to practise". A pack's list row shows its first picture. The word page
+  shows the picture above the 田字格; the back of a recall card shows it small.
+- **The five exercises** (card types = mode names; only depth-0 entries with a picture):
+  1. `picCards` (pic-card.js): the picture first or the characters first (half each, at random),
+     the back: picture, 汉字, pinyin, Vietnamese, speaker, word page. Graded like recall.
+  2. `listen` (listen.js): a big play button says the word (after a tap, for iOS); four pictures
+     (`pictureOptions`); a tap answers; the right one turns green with its word.
+  3. `picChoose` (pic-choose.js): the picture, four 汉字 tiles (`chooseOptions`).
+  4. `picMatch` (match.js with `card.type === 'picMatch'`): the Match board with pictures in
+     place of the meanings, up to 6 a board (`PIC_BOARD_MAX`); graded per entry like Match.
+  5. `picWrite` (write.js): the picture is the prompt, "Show pinyin" shows the pinyin and
+     Vietnamese (not counted as a hint); words of 1–4 characters with stroke data.
+- **Stroke data:** 浣 and 鼬 (浣熊, 臭鼬 of the woodland pack) were added through
+  `data/extra-stroke-chars.txt` (read by `tools/make-strokes.mjs`): 3,504 characters.
+- Tests: `tests/unit/packs.test.js` (with `tests/fixtures/mini.pack.zip`, stored, and
+  `mini-deflated.pack.zip`: 4 made-up pictures); browser: `node tests/e2e/pictures.mjs
+  [pack.zip]` (light and dark, every exercise, screenshots `tests/output/pictures-*.png`). The
+  owner's packs are not in the repo.
+
 ## Tests (测验: unit tests with scaffolding)
 
 Built December 2026 for the owner's HSK 1 tests (Bài 1–15: Set 1 with listening, Set 2 multiple
@@ -757,7 +813,7 @@ working on tests.
     serves cache first then network, and answers navigations with the cached shell. A new version
     is offered with an **Update** toast; tapping it sends `SKIP_WAITING`.
   - IndexedDB database `chinese-practice-1` (stores `lists`, `progress`, `settings`, `history`,
-    `passages`; version 2).
+    `passages`; version 2; `tests`, `testRuns` version 3; `packs`, `pictures` version 4).
     localStorage keys start with `chinese-practice-1.` (`nav`, `session`, `import.draft.<id>`,
     `installHintDismissed`). Never call `localStorage.clear()` or touch other keys.
   - Ask once for persistent storage; ignore the answer.
@@ -790,7 +846,7 @@ characters in the older Taiwan form (真 as 眞, also 慎 填 嗔 瞋 稹 滇). 
 
 ```js
 // List (IndexedDB "lists")
-{ id, name, rawText, entries: Entry[], createdAt, updatedAt, lastPracticedAt, posVersion, fromPassage? }
+{ id, name, rawText, entries: Entry[], createdAt, updatedAt, lastPracticedAt, posVersion, fromPassage?, fromPack? }
 // Entry = a Hanzi Grid entry plus an id. From readText() in js/core/extract.js:
 { id, word, depth, pinyin, said, partOfSpeech?, separable?, meaning, page, unsure, example, examplePinyin, exampleMeaning, exampleUnsure, ... }
 //   depth 0 = a word or sentence; 1 = a "> " part (a character, a sentence's chunk); 2 = a part of a part
@@ -978,6 +1034,9 @@ transform, so the real Hanzi Writer quiz checks them). Screenshots in `tests/out
    auto-save of word lists, the label on the word page and recall cards, the prompt, HSK 1-3
    labels, capital letters in words. Not verified: anything in a browser (no Chromium in that
    session), the HSK labels by a person.
+3k. **Picture packs** — done (2027-01-02; see "Picture packs"): import from the device, Sticker /
+   Plain look, five picture exercises, English hidden, 浣 鼬 stroke data. Checked in headless
+   Chromium at iPhone size, light and dark. Not verified on the owner's iPhone (Safari, Files).
 3j. **Basics (入门)** — release 1 done (2026-12-31; see "Basics"): 7 lessons, 9 question types,
    Vietnamese stroke names. Not verified in a browser or on the iPhone.
 3h. **Stroke speed everywhere** — done (2026-12-25; see "Stroke speed"): one setting, nine

@@ -342,6 +342,11 @@ export default async function create() {
       children: [stackedRow('Theme', segmented({ options: [{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], value: st.theme, onChange: set('theme') }))],
     }),
     section({
+      header: 'Picture packs',
+      footer: 'Sticker: the picture as a cut-out with a soft shadow. Plain: the picture on a flat panel, no shadow. The white edge is part of the picture itself. Import a pack with the + button on the Lists tab.',
+      children: [stackedRow('Picture look', segmented({ options: [{ value: 'sticker', label: 'Sticker' }, { value: 'plain', label: 'Plain' }], value: st.pictureLook === 'plain' ? 'plain' : 'sticker', onChange: set('pictureLook'), ariaLabel: 'Picture look' }))],
+    }),
+    section({
       header: 'Handwriting font',
       footer: fontNote,
       children: [stackedRow(h('span', null, 'The ', h('span', { class: 'kai' }, '楷体'), ' font everywhere'), segmented({ options: KAI_FONTS, value: st.kaiFont, onChange: pickFont, ariaLabel: 'Handwriting font' }))],

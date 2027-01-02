@@ -1,0 +1,4 @@
+# Characters outside the 3,500 common ones that still get stroke data (tools/make-strokes.mjs).
+# One per line. Added for the owner's picture packs (Woodland animals, 2027-01-02): 浣熊, 臭鼬.
+浣
+鼬

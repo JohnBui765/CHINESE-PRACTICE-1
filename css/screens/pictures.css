@@ -1,0 +1,331 @@
+/* Picture packs: the pictures (js/ui/picture.js), the picture grid of a list, the import screen
+   (js/screens/pack-import.js) and the five picture exercises (pic-card, listen, pic-choose,
+   match with pictures, write from the picture). The pictures sit on the app's own cards; a
+   sticker gets a soft shadow that follows its cut-out shape, deeper in dark mode. */
+
+:root {
+  --pic-shadow: drop-shadow(0 6px 9px rgba(60, 40, 20, 0.16)) drop-shadow(0 1px 1.5px rgba(60, 40, 20, 0.14));
+  --pic-glow: rgba(255, 196, 120, 0.16);
+  --pic-panel: var(--card-2);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --pic-shadow: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+    --pic-glow: rgba(255, 196, 120, 0.07);
+  }
+}
+
+:root[data-theme='dark'] {
+  --pic-shadow: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+  --pic-glow: rgba(255, 196, 120, 0.07);
+}
+
+/* ---------- one picture ---------- */
+
+.pic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  max-width: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pic-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+.pic-ready .pic-img { opacity: 1; }
+
+.pic-sticker .pic-img { filter: var(--pic-shadow); }
+
+.pic-plain {
+  border-radius: 18px;
+  background: var(--pic-panel);
+}
+.pic-plain .pic-img { filter: none; }
+
+.pic-icon { width: 30px; height: 30px; }
+.pic-thumb { width: 60px; height: 56px; }
+.pic-tile { width: 100%; height: 92px; }
+.pic-card { width: min(100%, 220px); height: 160px; }
+.pic-hero { width: min(100%, 300px); height: clamp(190px, 32vh, 260px); }
+
+.pic-plain.pic-icon { border-radius: 7px; padding: 2px; }
+.pic-plain.pic-thumb { padding: 4px; border-radius: 12px; }
+.pic-plain.pic-tile { padding: 6px; }
+.pic-plain.pic-card, .pic-plain.pic-hero { padding: 12px; border-radius: 24px; }
+.pic-icon.pic-sticker .pic-img { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.22)); }
+
+.pic-missing::after {
+  content: '';
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+/* A sticker comes onto the card with a small lift. */
+@keyframes pic-pop {
+  0% { transform: scale(0.86) translateY(6px) rotate(-2deg); }
+  60% { transform: scale(1.03) translateY(-2px) rotate(0.6deg); }
+  100% { transform: none; }
+}
+.pc-pop.pic-ready .pic-img,
+.pc-pop .pic-img { transform-origin: 50% 80%; }
+.pc-pop.pic-ready { animation: pic-pop 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-pop.pic-ready { animation: none; }
+  .pic-img { transition: none; }
+}
+
+/* A row of the Lists tab: the pack's first picture in place of the book icon. */
+.row-icon.row-icon-pic {
+  background: var(--pic-panel) !important;
+  overflow: hidden;
+}
+
+/* ---------- the picture grid (a list's pictures, the import preview) ---------- */
+
+.pg-section .pg-grid { margin: 0 16px; }
+
+.pg-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pg-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 6px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 34%, var(--pic-glow), transparent 62%), var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--label);
+  text-align: center;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 140ms ease-out;
+}
+button.pg-tile:active { transform: scale(0.96); }
+
+.pg-tile .pic { margin-bottom: 6px; }
+.pg-word { font-size: 22px; line-height: 28px; letter-spacing: 0.04em; max-width: 100%; overflow-wrap: anywhere; }
+.pg-py { font-size: 13px; line-height: 17px; color: var(--label-2); max-width: 100%; overflow-wrap: anywhere; }
+.pg-vi { font-size: 12px; line-height: 16px; color: var(--label-3); max-width: 100%; overflow-wrap: anywhere; }
+
+/* ---------- import screen ---------- */
+
+.pk { padding: 8px 16px 32px; }
+.pk .empty { margin-top: 10vh; }
+.pk-head { margin: 8px 4px 14px; }
+.pk-title { margin: 0; font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: 0.01em; }
+.pk-sub { margin-top: 2px; color: var(--label-2); font-size: 15px; }
+.pk-notes {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--orange-tint);
+  color: var(--label);
+  font-size: 14px;
+  line-height: 19px;
+}
+.pk-notes p { margin: 0; }
+.pk-notes p + p { margin-top: 6px; }
+.pk-error {
+  margin: 16px 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--red-tint);
+  font-size: 15px;
+}
+.pk-reading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20vh;
+  color: var(--label-2);
+}
+.pk-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
+
+/* ---------- 1. picture cards (flashcards) ---------- */
+
+.pc-label {
+  color: var(--label-2);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fc-front.pc-front { padding-top: 22px; }
+
+.pc-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 12px 0 18px;
+  background: radial-gradient(circle at 50% 52%, var(--pic-glow), transparent 58%);
+}
+
+.pc-back {
+  align-items: center;
+  text-align: center;
+  padding-top: 20px;
+}
+.pc-back-pic {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 0.5px solid var(--separator);
+}
+.pc-word { font-size: 60px; line-height: 1.15; letter-spacing: 0.06em; }
+.pc-pinyin { margin-top: 6px; color: var(--accent); font-size: 22px; line-height: 28px; font-weight: 500; }
+.pc-vi { margin-top: 4px; font-size: 19px; line-height: 25px; }
+.pc-actions { display: flex; gap: 12px; margin-top: 16px; }
+
+/* ---------- 2. hear it, tap the picture ---------- */
+
+.ls-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+
+.ls-play {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 38%, transparent);
+  cursor: pointer;
+  transition: transform 140ms ease-out;
+}
+.ls-play:active { transform: scale(0.94); }
+.ls-play .icon { margin-left: 4px; }
+.ls-play-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes ls-ring {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.ls-play.pulse .ls-play-ring { animation: ls-ring 900ms ease-out; }
+
+.ls-hint { color: var(--label-2); font-size: 14px; }
+
+.ls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ls-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 46%, var(--pic-glow), transparent 64%), var(--card);
+  box-shadow: var(--shadow-card), inset 0 0 0 2px transparent;
+  color: var(--label);
+  cursor: pointer;
+  transition: transform 160ms ease-out, opacity 220ms ease-out, box-shadow 200ms ease-out;
+}
+.ls-tile:active { transform: scale(0.96); }
+.ls-tile:disabled { cursor: default; }
+.ls-tile .pic { width: 100%; height: 76%; }
+.ls-tile-word {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  font-size: 20px;
+  line-height: 24px;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+.ls.answered .ls-tile.right .ls-tile-word,
+.ls.answered .ls-tile.wrong .ls-tile-word { opacity: 1; }
+.ls.answered .ls-tile .pic { transform: translateY(-10px); transition: transform 220ms ease-out; }
+.ls-tile.right { box-shadow: var(--shadow-card), inset 0 0 0 3px var(--green); background: radial-gradient(circle at 50% 46%, var(--green-tint), transparent 70%), var(--card); }
+.ls-tile.right .ls-tile-word { color: var(--green); }
+.ls-tile.wrong { box-shadow: var(--shadow-card), inset 0 0 0 3px var(--red); }
+.ls-tile.wrong .ls-tile-word { color: var(--red); }
+.ls-tile.faded { opacity: 0.38; transform: scale(0.97); }
+
+/* ---------- 3. picture → characters ---------- */
+
+.pq-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0 4px;
+  padding: 18px 12px;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 50% 50%, var(--pic-glow), transparent 60%), var(--card);
+  box-shadow: var(--shadow-card);
+}
+.pq-tiles .pq-tile { min-height: 76px; background: var(--card); box-shadow: var(--shadow-card); }
+
+/* ---------- 4. match pictures and words ---------- */
+
+.mt-pictures .mt-cell { min-height: 72px; }
+.mt-cell.mt-pic { padding: 6px; }
+.mt-cell.mt-pic .pic { width: 100%; height: 60px; }
+
+/* ---------- 5. write it from the picture ---------- */
+
+.wr-pic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.wr-pic .pic { margin: 4px 0; }
+.wr-cue { text-align: center; }
+
+/* ---------- on the word page and on recall cards ---------- */
+
+.wd-pic { display: flex; margin: 0 auto 12px; }
+.rc-pic { margin-right: 10px; }

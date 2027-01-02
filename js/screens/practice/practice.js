@@ -15,8 +15,12 @@ import * as pinyin from './pinyin.js';
 import * as choose from './choose.js';
 import * as cloze from './cloze.js';
 import * as match from './match.js';
+import * as picCard from './pic-card.js';
+import * as listen from './listen.js';
+import * as picChoose from './pic-choose.js';
+import { loadPictureIndex, preloadPictures } from '../../data/packs.js';
 
-const RENDERERS = { recall, write, pinyin, choose, cloze, match };
+const RENDERERS = { recall, write, pinyin, choose, cloze, match, picCards: picCard, listen, picChoose, picMatch: match, picWrite: write };
 const PRAISE = ['Correct!', 'Nice!', 'Great!', 'Well done!', 'Spot on!'];
 // After the footer changes (Show answer → grade buttons, a new card), taps are ignored this long:
 // the second tap of a double tap would otherwise hit the button that just took the first one's place.
@@ -31,6 +35,7 @@ const SETTLE_MS = 350;
 export default async function create(params) {
   const settings = store.settings();
   const lists = new Map();
+  await loadPictureIndex(); // picture practice needs to know which words have pictures
   let session = null;
   let emptyMessage = null;
 
@@ -71,7 +76,7 @@ export default async function create(params) {
       emptyMessage = { title: 'List not found', message: 'It may have been deleted.' };
     } else {
       lists.set(list.id, list);
-      const strokeChars = params.mode === 'write' ? await loadStrokeChars() : null;
+      const strokeChars = params.mode === 'write' || params.mode === 'picWrite' ? await loadStrokeChars() : null;
       const cards = buildCards(list, params.mode, { itemIds: params.itemIds || null, scope: params.scope || settings.scope, strokeChars });
       if (cards.length) session = createSession({ mode: params.mode, listId: list.id, title: list.name, cards });
       else if (params.mode === 'recallReverse') emptyMessage = { title: 'No pinyin or meanings yet', message: 'This mode shows the pinyin and meaning first. Add them to the list (Edit list), then try again.', icon: 'eye' };
@@ -79,6 +84,7 @@ export default async function create(params) {
       else if (params.mode === 'pinyin') emptyMessage = { title: 'No pinyin to type', message: 'This mode needs entries with pinyin (words of up to 6 characters). Add pinyin with Edit list, or change what to practise.', icon: 'keyboard' };
       else if (params.mode === 'choose') emptyMessage = { title: 'Not enough words to choose from', message: 'This mode needs at least two entries with pinyin or a meaning in the list.', icon: 'target' };
       else if (params.mode === 'cloze') emptyMessage = { title: 'No sentences to fill', message: 'This mode blanks a word in the list’s sentences: the example sentences (“= ” lines) and the sentences of a textbook text. Add example sentences with Hanzi Grid’s example prompt (prompts/examples.txt) or with Edit list, or change what to practise.', icon: 'blank' };
+      else if (MODES[params.mode]?.picture) emptyMessage = { title: 'Not enough pictures', message: params.mode === 'picWrite' ? 'Writing works for words of 1 to 4 characters with stroke data. None of this list’s pictured words has all of it.' : 'Picture practice needs at least two words with pictures. Import a picture pack from the Lists tab (the + button).', icon: 'cards' };
       else if (params.mode === 'match') emptyMessage = { title: 'Not enough words to match', message: 'This mode needs at least two entries with a meaning (words of up to 6 characters). Add meanings with Edit list, or change what to practise.', icon: 'link' };
       else emptyMessage = { title: 'Nothing to practise', message: 'Change what to practise (Words, Characters or All) on the list page.' };
     }
@@ -87,8 +93,12 @@ export default async function create(params) {
   // The stroke data of the writing cards, fetched once here so a card never waits for it.
   const strokes = new Map();
   if (session) {
-    const chars = new Set(session.queue.filter((c) => c.type === 'write').flatMap((c) => c.chars || []));
+    const chars = new Set(session.queue.filter((c) => c.type === 'write' || c.type === 'picWrite').flatMap((c) => c.chars || []));
     await Promise.all([...chars].map(async (ch) => strokes.set(ch, await strokeData(ch))));
+    // The pictures of every entry the cards may show, read once, so a card never flickers.
+    const entries = [];
+    for (const l of lists.values()) entries.push(...(l.entries || []));
+    if (session.queue.some((c) => MODES[c.type]?.picture || c.type === 'recall')) await preloadPictures(entries.filter((e) => (Number(e.depth) || 0) === 0));
   }
 
   /* ---------- layout ---------- */
@@ -249,7 +259,7 @@ export default async function create(params) {
     }
     const list = lists.get(card.listId);
     const item = list.entries.find((e) => e.id === card.itemId) || null;
-    const items = card.type === 'match' ? card.itemIds.map((id) => list.entries.find((e) => e.id === id)).filter(Boolean) : null;
+    const items = card.type === 'match' || card.type === 'picMatch' ? card.itemIds.map((id) => list.entries.find((e) => e.id === id)).filter(Boolean) : null;
     if (current?.destroy) current.destroy();
     setState('idle');
     extraHost.replaceChildren();

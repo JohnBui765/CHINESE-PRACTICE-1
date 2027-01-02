@@ -34,8 +34,8 @@ test('every common character has stroke data, and every listed character is in a
     }
   }
   assert.equal(count, listed.size);
-  assert.equal(listed.size, 3502, 'the 3,500 and 嗯 粽, in HSK 4 and 6 words');
-  assert.ok(listed.has('嗯') && listed.has('粽'));
+  assert.equal(listed.size, 3504, 'the 3,500, 嗯 粽 (in HSK 4 and 6 words) and 浣 鼬 (data/extra-stroke-chars.txt)');
+  assert.ok(listed.has('嗯') && listed.has('粽') && listed.has('浣') && listed.has('鼬'));
 });
 
 test('forms.json: the side forms of the Families tab that are not characters', async () => {

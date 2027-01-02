@@ -10,6 +10,7 @@ import { keepVisible } from '../ui/viewport.js';
 import * as store from '../data/store.js';
 import { readText } from '../core/extract.js';
 import { withIds, countLabel, pinyinLabel } from '../core/lists.js';
+import { keepPackFields } from '../core/packs.js';
 import { isSentence } from '../core/extract.js';
 import { uid, debounce } from '../core/util.js';
 
@@ -218,7 +219,10 @@ export default async function create(params) {
     try {
       if (editing) {
         const latest = (await store.getList(editing.id)) || editing;
-        await store.saveList({ ...latest, name, rawText, entries: withIds(result.entries, latest.entries || []) });
+        let entries = withIds(result.entries, latest.entries || []);
+        // A picture pack's list keeps its pictures (and its words stay without English).
+        if (latest.fromPack) entries = keepPackFields(entries, latest.entries || [], await store.getPack(latest.fromPack));
+        await store.saveList({ ...latest, name, rawText, entries });
         discardDraft();
         toast('List updated');
         await pop();

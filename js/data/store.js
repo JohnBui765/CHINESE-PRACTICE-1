@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   passagePos: true, // Passages: show the part-of-speech tags next to the words
   passageSaveList: true, // Passages: a word list added there is also saved as a practice list
   kaiFont: 'kaiti', // the handwriting font: 'kaiti' (Windows' KaiTi, when the device has it) or 'ukai' (the backup)
+  pictureLook: 'sticker', // picture packs: 'sticker' (the cut-out with a soft shadow) or 'plain' (on a flat panel, no shadow)
   basics: Object.freeze({ done: [], best: {} }), // Basics lessons: the ids passed (done) and the best quiz score of each ({ right, total })
 });
 
@@ -101,6 +102,41 @@ export async function deleteList(id) {
   await db.del('lists', id);
   await db.delWhere('progress', 'listId', id);
   emit({ store: 'lists', id, deleted: true });
+}
+
+/* ---------- picture packs ---------- */
+
+// A pack: its checked pack.json (core/packs.js readPack) plus { listId, importedAt, bytes }.
+// Its pictures are in the "pictures" store, one record each: { key: 'packId/itemId', packId,
+// type, data } (data: an ArrayBuffer, which every browser keeps in IndexedDB). Backups leave the
+// pictures out: importing the pack's zip again brings them back.
+
+export const getPacks = () => db.getAll('packs');
+
+export async function getPack(id) {
+  if (!id) return null;
+  return (await db.get('packs', id)) || null;
+}
+
+export async function getPicture(key) {
+  return (await db.get('pictures', key)) || null;
+}
+
+// Replaces the pack and all its pictures (a pack imported again keeps its list and progress).
+export async function savePack(pack, pictures) {
+  await db.delWhere('pictures', 'packId', pack.id);
+  await db.putMany('pictures', pictures);
+  await db.put('packs', pack);
+  requestPersistence();
+  emit({ store: 'packs', id: pack.id });
+  return pack;
+}
+
+export async function deletePack(id) {
+  if (!id) return;
+  await db.delWhere('pictures', 'packId', id);
+  await db.del('packs', id);
+  emit({ store: 'packs', id, deleted: true });
 }
 
 /* ---------- passages (the Passages tab) ---------- */

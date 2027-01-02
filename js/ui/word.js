@@ -24,6 +24,8 @@ import { chineseChars, isSentence } from '../core/extract.js';
 import { pinyinLabel, charWarnings, exampleUnderline } from '../core/lists.js';
 import { hskMatches } from '../core/hsk.js';
 import { hskDictionary } from '../data/hsk.js';
+import { pictureEl } from './picture.js';
+import { loadPictureIndex } from '../data/packs.js';
 import { partsData, radicalStrokes } from '../data/parts.js';
 import { hskChildCount } from '../core/parts.js';
 import { WRITE_MAX_CHARS } from '../core/strokes.js';
@@ -42,7 +44,7 @@ function say(text) {
 // HSK 1-3 words have three sentences, HSK 4-6 words one: "Examples", "Example", "Another example".
 const examplesLabel = (n, more) => (more ? (n > 1 ? 'More examples' : 'Another example') : n > 1 ? 'Examples' : 'Example');
 
-function hskExamples(he, { more = false, own = '' } = {}) {
+function hskExamples(he, { more = false, own = '', noEnglish = false } = {}) {
   const examples = he.examples.filter((x) => x.text !== own);
   if (!examples.length) return null;
   return h(
@@ -57,7 +59,7 @@ function hskExamples(he, { more = false, own = '' } = {}) {
         { class: 'wd-ex' },
         h('div', { class: 'wd-ex-zh' }, h('div', { class: 'rc-example-zh kai', lang: 'zh' }, zh), sayButton(x.text, say, { className: 'rc-example-say' })),
         x.pinyin ? h('div', { class: 'rc-example-py', lang: 'zh-Latn' }, x.pinyin) : null,
-        x.meaning ? h('div', { class: 'rc-example-en' }, x.meaning) : null,
+        x.meaning && !noEnglish ? h('div', { class: 'rc-example-en' }, x.meaning) : null,
         x.unsure ? h('div', { class: 'rc-unsure' }, 'The AI was not sure about this sentence: check it.') : null,
       );
     }),
@@ -107,12 +109,13 @@ export async function showWord(entry, { entries = [], progress, drill = false } 
 
 async function open(entry, { entries, progress, drill }) {
   const chars = [...chineseChars(entry.word || '')];
-  const [datas, sets, p, dict, blacks] = await Promise.all([
+  const [datas, sets, p, dict, , blacks] = await Promise.all([
     Promise.all(chars.map((ch) => strokeData(ch))),
     charSets(),
     // An HSK word or a character looked up from a family is not practised: no progress.
     progress !== undefined || entry.hsk || entry.lookup ? progress || null : store.getProgress([entry.id]).then((m) => m.get(entry.id) || null, () => null),
     hskDictionary(),
+    loadPictureIndex(),
     // The radical of each character (drawn black, the rest orange); all black when unknown.
     Promise.all(chars.map((ch) => strokeData(ch).then((d) => (d ? radicalStrokes(ch, d.strokes.length) : [])))),
   ]);
@@ -240,9 +243,12 @@ async function open(entry, { entries, progress, drill }) {
   const status = statusOf(p);
   const warning = warningOf(entry, sets);
   const famHost = h('div', { class: 'wd-fam-host' });
+  // A word of a picture pack is shown without English (Chinese, pinyin and Vietnamese only).
+  const noEnglish = !!entry.pack;
   const wordEl = h(
     'div',
     { class: 'wd-word' },
+    pictureEl(entry, { size: 'card', className: 'wd-pic' }),
     h('div', { class: 'wd-boxes' }, boxEls),
     settings.showPrint && !isSentence(entry.word) ? h('div', { class: 'wd-print print', lang: 'zh' }, entry.word) : null,
     drawable.length ? h('div', { class: 'wd-char' }, charTitle, diagramHost) : h('p', { class: 'wd-note' }, 'No stroke data for these characters.'),
@@ -255,7 +261,7 @@ async function open(entry, { entries, progress, drill }) {
     entry.unsure ? h('div', { class: 'rc-unsure' }, 'The AI was not sure about this line: check it.') : null,
     warning ? h('div', { class: ['ent-warn', warning.red && 'red'] }, warning.text) : null,
     entry.hsk ? hskExamples(entry) : exampleNode(entry, { speak: say }),
-    entry.hsk ? null : hskMatches(entry, dict.byWord).map((he) => hskExamples(he, { more: true, own: entry.example })),
+    entry.hsk ? null : hskMatches(entry, dict.byWord).map((he) => hskExamples(he, { more: true, own: entry.example, noEnglish })),
     partsNode(entry, entries),
     famHost,
     entry.hsk || entry.lookup ? null : h('div', { class: 'rc-block' }, h('div', { class: 'rc-block-label' }, 'Progress'), h('div', { class: ['ent-status', status?.due && 'due'] }, status ? status.text : 'New · not practised yet')),

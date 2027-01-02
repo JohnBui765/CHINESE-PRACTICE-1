@@ -19,6 +19,7 @@ import testResults from './test-results.js';
 import basics from './basics.js';
 import basicsLesson from './basics-lesson.js';
 import basicsQuiz from './basics-quiz.js';
+import packImport from './pack-import.js';
 
 export function registerScreens(register) {
   register('today', today);
@@ -40,4 +41,5 @@ export function registerScreens(register) {
   register('basics', basics); // Basics (入门): the seven lessons, from the Families tab or Today
   register('basics-lesson', basicsLesson); // params { id }
   register('basics-quiz', basicsQuiz, { persist: false }); // modal; params { id }
+  register('pack-import', packImport, { persist: false }); // modal: import a picture pack (.zip)
 }

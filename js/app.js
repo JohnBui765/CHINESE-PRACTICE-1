@@ -2,6 +2,7 @@
 import * as router from './ui/router.js';
 import { initViewport } from './ui/viewport.js';
 import { openDatabase, loadSettings, settings, onChange, upgradeLists } from './data/store.js';
+import { loadPictureIndex } from './data/packs.js';
 import { charSets } from './data/chars.js';
 import { chineseVoices, unlock as unlockSpeech } from './ui/speech.js';
 import { toast } from './ui/components.js';
@@ -87,6 +88,7 @@ async function boot() {
   await loadSettings();
   // Lists saved before the part-of-speech column was read: read them again, once.
   await upgradeLists().catch((err) => console.error('Could not upgrade the lists', err));
+  loadPictureIndex(); // which words have a picture (picture packs); the screens await it when needed
   applyTheme(settings().theme);
   applyKaiFont(settings().kaiFont); // the handwriting font: KaiTi when the device has it (not awaited)
   onChange(({ store, key, value }) => {

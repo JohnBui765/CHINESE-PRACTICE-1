@@ -5,7 +5,7 @@
 // repository path, the service worker caches under the app's own prefix, the app works offline,
 // and other apps' caches are left alone.
 // Screenshots go to tests/output/.
-// Usage: node tests/e2e/flows.mjs   (needs Playwright + Chromium)
+// Usage: node tests/e2e/flows.mjs   (needs Playwright + Chromium; CHROMIUM_PATH=... for your own Chromium)
 import { spawn } from 'node:child_process';
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +37,8 @@ let browser;
 try {
   await waitForServer(BASE);
   await mkdir(OUT, { recursive: true });
-  browser = await chromium.launch();
+  // CHROMIUM_PATH: a Chromium of your own (e.g. in a cloud session without Playwright's browser).
+  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : {});
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'en-GB' });
   const page = await context.newPage();
   const errors = [];
@@ -118,7 +119,8 @@ try {
   await idle();
   await page.locator('.screen:not(.covered) .tabbar').getByText('Lists').click();
   await idle();
-  await page.getByRole('button', { name: 'New list' }).click();
+  await page.getByRole('button', { name: 'Add a list or a picture pack' }).click();
+  await page.locator('.action-sheet').getByRole('button', { name: 'New list (paste or .txt file)' }).click();
   const text = await readFile(new URL('tests/fixtures/bai7.txt', root), 'utf8');
   await page.locator('.imp-text').fill(text);
   await page.getByRole('button', { name: /Save 10 words · 9 characters/ }).click();

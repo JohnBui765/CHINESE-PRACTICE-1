@@ -7,6 +7,7 @@ import { iconButton } from '../../ui/components.js';
 import { showWord } from '../../ui/word.js';
 import { partsOf, pinyinLabel, exampleUnderline } from '../../core/lists.js';
 import { posLine } from '../../ui/pos.js';
+import { pictureEl } from '../../ui/picture.js';
 
 const FLIP_MS = 450;
 const FADE_MS = 200;
@@ -92,7 +93,6 @@ export function render(card, ctx) {
   const dir = card.dir === 'meaning' ? 'meaning' : 'word';
   let revealed = false; // the answer has been shown at least once
   let flipped = false; // the back face is showing
-  let anim = [];
 
   // Hearing the word gives away its pinyin, so the front has a speaker only when the
   // characters are the question.
@@ -129,6 +129,8 @@ export function render(card, ctx) {
     h(
       'div',
       { class: 'fc-back-head' },
+      // A picture pack's picture of the word, when there is one.
+      pictureEl(item, { size: 'thumb', className: 'rc-pic' }),
       h(
         'div',
         { class: 'fc-back-title' },
@@ -159,39 +161,12 @@ export function render(card, ctx) {
   const cardEl = h('div', { class: 'fc-card', onClick: () => onCardTap() }, front, back);
   const el = h('div', { class: 'fc' }, h('div', { class: 'fc-scene' }, cardEl));
 
-  function animating() {
-    return anim.some((a) => a.playState === 'running');
-  }
-
-  function flip(to) {
-    if (to === flipped || animating()) return;
+  const flipper = makeFlipper(cardEl, front, back);
+  const flip = (to) => {
+    if (to === flipped || flipper.animating()) return;
     flipped = to;
-    cardEl.classList.toggle('is-flipped', to);
-    front.setAttribute('aria-hidden', String(to));
-    back.setAttribute('aria-hidden', String(!to));
-    if (typeof cardEl.animate !== 'function') return;
-    cardEl.classList.add('is-animating');
-    if (reducedMotion()) {
-      const [shown, hidden] = to ? [back, front] : [front, back];
-      anim = [
-        shown.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'linear' }),
-        hidden.animate([{ opacity: 1 }, { opacity: 1 }], { duration: FADE_MS }),
-      ];
-    } else {
-      const from = to ? 0 : 180;
-      const end = to ? 180 : 0;
-      anim = [
-        cardEl.animate(
-          [{ transform: `rotateY(${from}deg) scale(1)` }, { transform: 'rotateY(90deg) scale(0.94)' }, { transform: `rotateY(${end}deg) scale(1)` }],
-          { duration: FLIP_MS, easing: FLIP_EASE },
-        ),
-      ];
-    }
-    const done = () => {
-      if (!animating()) cardEl.classList.remove('is-animating');
-    };
-    anim.forEach((a) => a.finished.then(done, done));
-  }
+    flipper.flip(to);
+  };
 
   function reveal() {
     if (revealed) return;
@@ -228,6 +203,46 @@ export function render(card, ctx) {
       };
     },
     destroy() {
+      flipper.cancel();
+    },
+  };
+}
+
+// Turns a card over (the 3D flip, or a fade with reduced motion). Also used by the picture cards.
+export function makeFlipper(cardEl, front, back) {
+  let anim = [];
+  const animating = () => anim.some((a) => a.playState === 'running');
+  function flip(to) {
+    cardEl.classList.toggle('is-flipped', to);
+    front.setAttribute('aria-hidden', String(to));
+    back.setAttribute('aria-hidden', String(!to));
+    if (typeof cardEl.animate !== 'function') return;
+    cardEl.classList.add('is-animating');
+    if (reducedMotion()) {
+      const [shown, hidden] = to ? [back, front] : [front, back];
+      anim = [
+        shown.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'linear' }),
+        hidden.animate([{ opacity: 1 }, { opacity: 1 }], { duration: FADE_MS }),
+      ];
+    } else {
+      const from = to ? 0 : 180;
+      const end = to ? 180 : 0;
+      anim = [
+        cardEl.animate(
+          [{ transform: `rotateY(${from}deg) scale(1)` }, { transform: 'rotateY(90deg) scale(0.94)' }, { transform: `rotateY(${end}deg) scale(1)` }],
+          { duration: FLIP_MS, easing: FLIP_EASE },
+        ),
+      ];
+    }
+    const done = () => {
+      if (!animating()) cardEl.classList.remove('is-animating');
+    };
+    anim.forEach((a) => a.finished.then(done, done));
+  }
+  return {
+    flip,
+    animating,
+    cancel() {
       anim.forEach((a) => a.cancel());
       anim = [];
     },

@@ -4,7 +4,7 @@
 // words of the built-in HSK 1-6 dictionary that are not in a list.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { screen, section, row, badge, emptyState } from '../ui/components.js';
+import { screen, section, row, badge, emptyState, actionSheet } from '../ui/components.js';
 import { push } from '../ui/router.js';
 import { showWord } from '../ui/word.js';
 import * as store from '../data/store.js';
@@ -13,12 +13,26 @@ import { debounce, plural } from '../core/util.js';
 import { countLabel, fold, searchWords, pinyinLabel, pinyinLetters, prepareSearch } from '../core/lists.js';
 import { hskMatches } from '../core/hsk.js';
 import { hskDictionary } from '../data/hsk.js';
+import { loadPictureIndex, pictureOf } from '../data/packs.js';
+import { pictureEl } from '../ui/picture.js';
 
 const SEARCH_DELAY = 200;
 const HINT_MAX = 28;
 const WORDS_MAX = 30;
 
 const openImport = () => push('import', {}, { modal: true });
+// + : a list (paste or a .txt file) or a picture pack (a .zip from Picture for Learning).
+async function addSomething() {
+  const choice = await actionSheet({
+    title: 'Add',
+    actions: [
+      { label: 'New list (paste or .txt file)', value: 'list' },
+      { label: 'Import picture pack (.zip)', value: 'pack' },
+    ],
+  });
+  if (choice === 'list') openImport();
+  else if (choice === 'pack') push('pack-import', {}, { modal: true });
+}
 
 function searchable(list) {
   return (list.entries || []).map((e) => [e.word, e.pinyin, e.said, e.meaning].filter(Boolean).join(' '));
@@ -141,7 +155,7 @@ export default async function create() {
     icon: 'books',
     title: 'No lists yet',
     message: 'Paste a lesson list, or open a .txt list saved from Hanzi Grid.',
-    action: { label: 'Add a list', icon: 'plus', onTap: openImport },
+    action: { label: 'Add a list', icon: 'plus', onTap: addSomething },
   });
   empty.classList.add('lists-empty');
 
@@ -154,7 +168,7 @@ export default async function create() {
     title: 'Lists',
     tab: 'lists',
     className: 'lists-screen',
-    actions: [{ icon: 'plus', ariaLabel: 'New list', onTap: openImport }],
+    actions: [{ icon: 'plus', ariaLabel: 'Add a list or a picture pack', onTap: addSomething }],
     body: [searchEl, testsSection, wordsSection, listSection, hskSection, noResults, empty],
   });
 
@@ -162,19 +176,28 @@ export default async function create() {
     const { list, status } = entry;
     const title = list.name || 'Untitled list';
     const subtitle = countLabel(list);
-    const sig = `${title}|${subtitle}|${hint || ''}|${status ? status.text : ''}`;
+    const pic = list.fromPack ? (list.entries || []).some((e) => pictureOf(e)) : false;
+    const sig = `${title}|${subtitle}|${hint || ''}|${status ? status.text : ''}|${pic}`;
     const cached = rowCache.get(list.id);
     if (cached && cached.sig === sig) return cached.el;
     const trail = h('span', { class: 'lists-trail' }, status ? badge(status.text, status.tone) : null, h('span', { class: 'row-chevron' }, icon('chevronRight')));
     const el = row({
       icon: 'book',
-      iconBg: 'var(--accent)',
+      iconBg: list.fromPack ? 'var(--orange)' : 'var(--accent)',
       title,
       subtitle: hint ? h('span', null, h('span', { class: 'lists-hit' }, `“${hint}”`), ` · ${subtitle}`) : subtitle,
       accessory: trail,
       className: 'lists-row',
       onTap: () => push('list', { listId: list.id }),
     });
+    // A picture pack's list: its first picture in place of the book icon.
+    const first = list.fromPack ? (list.entries || []).find((e) => pictureOf(e)) : null;
+    const thumb = first ? pictureEl(first, { size: 'icon' }) : null;
+    const iconBox = thumb ? el.querySelector('.row-icon') : null;
+    if (iconBox) {
+      iconBox.replaceChildren(thumb);
+      iconBox.classList.add('row-icon-pic');
+    }
     rowCache.set(list.id, { sig, el });
     return el;
   }
@@ -236,7 +259,7 @@ export default async function create() {
   }
 
   async function load() {
-    const [lists, progress, dict, tests] = await Promise.all([store.getLists(), store.getProgress(), hskDictionary(), store.getTests()]);
+    const [lists, progress, dict, tests] = await Promise.all([store.getLists(), store.getProgress(), hskDictionary(), store.getTests(), loadPictureIndex()]);
     if (destroyed) return;
     testCount = tests.length;
     if (hsk !== dict) setTimeout(() => !destroyed && prepareSearch(dict.lists), 400); // ready before the first key
@@ -278,7 +301,7 @@ export default async function create() {
     else dirty = true;
   }, 120);
   const unsubscribe = store.onChange(({ store: name }) => {
-    if (name === 'lists' || name === 'progress' || name === 'tests' || name === 'all') scheduleLoad();
+    if (name === 'lists' || name === 'progress' || name === 'tests' || name === 'packs' || name === 'all') scheduleLoad();
   });
   const onVisibility = () => {
     if (document.visibilityState === 'visible' && visible) load();
